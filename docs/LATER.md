@@ -243,8 +243,14 @@ to one session:
 - A second login step (a code) for admins
 
 ### Additional destination categories
-- Cultural sites and museums (from the full admin management round the
-  team can add these as categories from the dashboard)
+- ~~Cultural sites and museums~~ — moved into the spec on 2026-11-29 as the
+  cultural sites & museums round (docs/SPEC.md, Screens 34)
+
+### From the cultural sites & museums round (2026-11-29)
+Parked to keep the round to one session (docs/SPEC.md, Screens 34):
+- Opening hours, entrance fees and exhibit lists for museums
+- A separate "Museums" category apart from cultural sites
+- Choosing how each review photo is trimmed in its square
 
 ### Other features
 - Booking/payments for accommodations
@@ -314,6 +320,16 @@ Parked when the FAQs round was written, to keep it to one round:
 - Deleted questions going to the Trash (they get the 8-second Undo only)
 - Translations (Hiligaynon, Filipino)
 - Dragging questions to reorder them in /admin (Move up and Move down instead)
+
+### From the 3D maps round (2026-11-30)
+Parked when the 3D maps round was written, to keep it to one round:
+- Hiking trails drawn on the 3D terrain. They need real, checked trail
+  data first (a wrong trail on a mountain is a safety risk), and a decision
+  on who adds it and how.
+- Elevation for accommodations and for categories other than Mountains
+- A slider for travelers to see the map at another time of day
+- A 3D map on the home page (see "Interactive map" above)
+- A 3D map in the admin dashboard
 
 ### From the featured by travelers round (2026-12-01)
 Parked when the round was written, to keep it small:

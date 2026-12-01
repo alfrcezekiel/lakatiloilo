@@ -18,6 +18,17 @@ export interface PhotoCredit {
 
 export const photoCredits: PhotoCredit[] = [
   {
+    // Team choice 2026-11-30. Cropped to 16:9 (1920 x 1080) and resized,
+    // as the licence asks us to say (src/components/HeroBackground.tsx).
+    usedFor: "Background of the home page, log-in pages and team dashboard (cropped to 16:9 and resized)",
+    title: "Iloilo River, Taytay Forbes, Bonifacio Drive SB, Iloilo Provincial Capitol drone (Iloilo City; 01-25-2026) (edited)",
+    source:
+      "https://commons.wikimedia.org/wiki/File:Iloilo_River,_Taytay_Forbes,_Bonifacio_Drive_SB,_Iloilo_Provincial_Capitol_drone_(Iloilo_City;_01-25-2026)_(edited).jpg",
+    photographer: "Patrickroque01",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+  {
     usedFor: "Breakthrough Restaurant",
     title: "Villa Beach, Iloilo City. Philippines 01",
     source: "https://commons.wikimedia.org/wiki/File:Villa_Beach,_Iloilo_City._Philippines_01.jpg",

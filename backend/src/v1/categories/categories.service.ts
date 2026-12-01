@@ -28,10 +28,11 @@ export interface CategoryDto {
   photo_place_id?: string | null;
 }
 
-// The icons a category's card can have (supabase/sql/058).
+// The icons a category's card can have (supabase/sql/058; "museum" since
+// ticket 174, migration 20261129101631).
 export const CATEGORY_ICONS = [
   'mountain', 'utensils', 'footprints', 'party', 'trees', 'landmark', 'hotel', 'building',
-  'waves', 'tent', 'coffee', 'church', 'camera', 'ship', 'palm', 'pin',
+  'waves', 'tent', 'coffee', 'church', 'camera', 'ship', 'palm', 'pin', 'museum',
 ] as const;
 export type CategoryIcon = (typeof CATEGORY_ICONS)[number];
 
@@ -54,7 +55,10 @@ export const categoryIdFrom = (name: string) =>
   name
     .toLowerCase()
     .replace(/&/g, ' and ')
+    // "ñ" becomes "n" and a separate mark; the mark is dropped, so it does
+    // not split the word ("Señor" was "sen_or", found by a test 2026-11-30).
     .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 40)

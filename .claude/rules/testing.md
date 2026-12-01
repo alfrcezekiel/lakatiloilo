@@ -47,8 +47,16 @@ rules apply whenever test files are written or changed.
 - **Never create accounts or type real passwords** in Playwright. Fake the
   login answer with `page.route()` (see `e2e/fixtures/test.ts`) and
   say in the test name that it is a pretend answer.
-- **The one exception: `e2e/real-writes/`.** These tests save real data on
-  the hosted database with the team's own dedicated test account. The team
+- **Tests are written and run on your own computer only, never on staging
+  or production** (team rule 2026-11-30). `BASE_URL` must be localhost, and
+  `e2e/fixtures/local-only.ts` stops the local Playwright tests when the
+  website uses a hosted database, for example through `npm run dev:staging`.
+  Playwright tests open the seed places in `e2e/fixtures/places.ts`. The one
+  thing that opens a hosted site is the read-only live smoke check, which the
+  team starts.
+- **The one exception to pretend logins: `e2e/real-writes/`.** These tests
+  save real data on the LOCAL database with the team's own dedicated test
+  account. The team
   creates that account and puts it in `.env.test.local` (never committed;
   see `.env.test.example`). **The team runs them** (`npm run test:writes`),
   the agent never does. They run on localhost only, mark every text

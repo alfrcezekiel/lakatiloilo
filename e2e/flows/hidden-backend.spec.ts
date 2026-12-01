@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { PLACE_PATH as PLACE, STAY_PATH as ACCOMMODATION, placeName } from "../fixtures/places";
 import { expect, test } from "../fixtures/test";
 
 // The NestJS backend's address stays a secret (tickets 151–153).
@@ -16,8 +17,6 @@ import { expect, test } from "../fixtures/test";
 // backend's host, and the old variable name that copied it into the
 // browser's JavaScript (removed in ticket 153).
 const BACKEND_ADDRESSES = ["localhost:5000", "127.0.0.1:5000", "api-lakat-iloilo", "NEXT_PUBLIC_API_URL"];
-const PLACE = "/destinations/5d1155a1-6e40-417d-9c84-09a990cae00d";
-const ACCOMMODATION = "/accommodations/fc4df660-ddb0-4927-8e00-406a011c05cf";
 
 // Opens the pages a traveler sees most, and records every request the
 // browser makes. Then downloads each page, script and data answer again
@@ -25,6 +24,7 @@ const ACCOMMODATION = "/accommodations/fc4df660-ddb0-4927-8e00-406a011c05cf";
 // it moves on to the next page, so reading it during the visit would miss
 // some files without saying so.
 async function browseLikeATraveler(page: Page) {
+  const name = await placeName(page);
   const requests: string[] = [];
   const toRead = new Set<string>();
   page.on("request", (request) => {
@@ -37,11 +37,16 @@ async function browseLikeATraveler(page: Page) {
   });
 
   await page.goto("/");
-  await page.getByRole("combobox", { name: "Where to?" }).fill("batchoy");
+  await page.getByRole("combobox", { name: "Where to?" }).fill(name);
   await expect(page.getByRole("option").first()).toBeVisible();
   for (const path of [PLACE, ACCOMMODATION, "/login"]) {
+    // The place pages ask for their reviews from the browser: wait for that
+    // answer, or leaving the page can stop the request before it is sent.
+    const reviews = path === "/login" ? null : page.waitForResponse((r) => r.url().includes("/api/v1/reviews"));
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("This link may be old or mistyped.")).toHaveCount(0);
+    await reviews;
   }
   await page.waitForLoadState("networkidle");
 

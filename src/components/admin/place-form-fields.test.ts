@@ -27,3 +27,20 @@ describe("place form: description length (team request 2026-11-28)", () => {
     expect(check(fields(`  ${"a".repeat(3000)}  `), true).description).toBeUndefined();
   });
 });
+
+describe("place form: summit elevation (ticket 182)", () => {
+  const mountain = (typed: string, kind = "mountain") => ({ ...fields("A hike."), kind, summit_elevation_m: typed });
+  const MESSAGE = "Please write a whole number from 1 to 3000, or leave it empty.";
+
+  it.each(["", "  ", "1", "3000", " 1234 "])("allows %j", (typed) => {
+    expect(check(mountain(typed), false).summit_elevation_m).toBeUndefined();
+  });
+
+  it.each(["0", "3001", "12.5", "-5", "tall", "1,234", "1e3"])("refuses %j under the field", (typed) => {
+    expect(check(mountain(typed), false).summit_elevation_m).toBe(MESSAGE);
+  });
+
+  it("does not check the hidden box of another category", () => {
+    expect(check(mountain("tall", "nature"), false).summit_elevation_m).toBeUndefined();
+  });
+});

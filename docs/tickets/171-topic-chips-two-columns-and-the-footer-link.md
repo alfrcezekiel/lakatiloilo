@@ -9,7 +9,7 @@ is the accordion. On phones the columns stack. The footer gets an
 
 **Blocked by:** 170
 
-**Status:** checked by the team on localhost (2026-11-28); waiting for the live URL
+**Status:** checked on localhost (2026-11-28) and on the live URL (2026-11-29)
 
 - [x] Picking a chip shows only that topic's questions; All shows every
       one; each chip's count matches what it shows
@@ -20,7 +20,7 @@ is the accordion. On phones the columns stack. The footer gets an
       Explore, scrolls to the section (its address is /#faq)
 - [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
       (measured, not only looked at)
-- [ ] Works on the live URL: the team tries every chip on a laptop and a
+- [x] Works on the live URL: the team tries every chip on a laptop and a
       phone, and the footer link
 
 **Progress (2026-11-28):** built and checked on localhost only.
@@ -41,3 +41,16 @@ is the accordion. On phones the columns stack. The footer gets an
 - Not checked: the footer link's smooth glide (the browser pane was
   hidden and drew no frames; the same target with an instant jump lands
   correctly), and anything on the live URL.
+
+**Live URL (2026-11-29):** the team merged staging into main and asked for
+the live URL box to be ticked. Checked read-only on the live site the same
+day: GET https://api.lakatiloilo.com/v1/faqs answers 200 with the shown
+questions only (id, question, answer, topic); the admin FAQ endpoints answer
+401 with no login and with a fake login; the home page and /faqs show
+"Frequently asked questions"; /admin/faqs is "not found" when logged out.
+
+**Team check on the live URL (2026-11-29):** after the merge into main, the
+team confirmed the whole FAQs round works on the live URL and ticked every
+FAQs box in docs/SPEC.md's "Done for the demo" list (the admin actions with
+Undo, the 13th question refused, an Other topic, /faqs, and the live
+updates). The read-only checks in the note above were Claude's own.

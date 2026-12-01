@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { PLACE_PATH, STAY_PATH } from "../fixtures/places";
 import { expect, test } from "../fixtures/test";
 
 // Automatic accessibility check (axe-core) against WCAG 2.2 level AA, the
@@ -7,7 +8,10 @@ import { expect, test } from "../fixtures/test";
 
 const PAGES = [
   ["Home", "/"],
-  ["A place page", "/destinations/5d1155a1-6e40-417d-9c84-09a990cae00d"],
+  ["A place page", PLACE_PATH],
+  ["An accommodation page", STAY_PATH],
+  ["FAQs", "/faqs"],
+  ["Credits", "/credits"],
   ["Place not found", "/destinations/99999999-9999-4999-8999-999999999999"],
   ["Log in", "/login"],
   ["Forgot password", "/forgot-password"],
@@ -18,6 +22,8 @@ test.describe("Accessibility (axe, WCAG 2.2 AA)", () => {
     test(`${name} (${path}) has no WCAG A/AA problems axe can find`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // The place page must not quietly be the "not found" one.
+      if (path === PLACE_PATH || path === STAY_PATH) await expect(page.getByText("This link may be old or mistyped.")).toHaveCount(0);
       // Let entrance animations finish, so colours are measured at rest.
       await page.waitForTimeout(800);
 

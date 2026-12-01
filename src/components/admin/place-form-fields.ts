@@ -1,4 +1,4 @@
-import { ILOILO, PLACE_LIMITS, type AdminPlaceDetails } from "@/lib/api";
+import { ILOILO, PLACE_LIMITS, SUMMIT_ELEVATION, type AdminPlaceDetails } from "@/lib/api";
 import { locationLabels } from "@/lib/labels";
 
 // The place form's values and checks (Edit place, ticket 112; every field
@@ -14,6 +14,7 @@ export type Fields = {
   location_type: string;
   latitude: string;
   longitude: string;
+  summit_elevation_m: string;
   phone: string;
   email: string;
 };
@@ -27,6 +28,7 @@ export const EMPTY_FIELDS: Fields = {
   location_type: "",
   latitude: "",
   longitude: "",
+  summit_elevation_m: "",
   phone: "",
   email: "",
 };
@@ -39,9 +41,14 @@ export const fieldsOf = (place: AdminPlaceDetails): Fields => ({
   location_type: place.location_type,
   latitude: String(place.latitude),
   longitude: String(place.longitude),
+  summit_elevation_m: String(place.summit_elevation_m ?? ""),
   phone: place.phone ?? "",
   email: place.email ?? "",
 });
+
+// Only a mountain has a summit elevation (ticket 182). Any other category
+// hides the box and leaves the saved value as it is.
+export const hasSummit = (fields: Fields, isStay: boolean) => !isStay && fields.kind === "mountain";
 
 // The same checks as the backend, with a message under each field.
 export function check(fields: Fields, isStay: boolean): FieldErrors {
@@ -67,6 +74,12 @@ export function check(fields: Fields, isStay: boolean): FieldErrors {
     errors.latitude = `Please write a number from ${ILOILO.latitude[0]} to ${ILOILO.latitude[1]} (inside Iloilo).`;
   if (!inside(fields.longitude, ILOILO.longitude))
     errors.longitude = `Please write a number from ${ILOILO.longitude[0]} to ${ILOILO.longitude[1]} (inside Iloilo).`;
+  if (hasSummit(fields, isStay)) {
+    const typed = fields.summit_elevation_m.trim();
+    const metres = Number(typed);
+    if (typed && !(/^\d+$/.test(typed) && metres >= SUMMIT_ELEVATION.min && metres <= SUMMIT_ELEVATION.max))
+      errors.summit_elevation_m = `Please write a whole number from ${SUMMIT_ELEVATION.min} to ${SUMMIT_ELEVATION.max}, or leave it empty.`;
+  }
   if (isStay) {
     const phone = fields.phone.trim();
     const email = fields.email.trim();
@@ -86,6 +99,7 @@ export const FIELD_ORDER: (keyof Fields)[] = [
   "location_type",
   "latitude",
   "longitude",
+  "summit_elevation_m",
   "phone",
   "email",
 ];

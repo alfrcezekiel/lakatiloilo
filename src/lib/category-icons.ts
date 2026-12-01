@@ -1,4 +1,5 @@
 import {
+  Amphora,
   BedDouble,
   Building2,
   Camera,
@@ -40,13 +41,17 @@ export const CATEGORY_ICONS = [
   { id: "ship", label: "Island", Icon: Ship },
   { id: "palm", label: "Resort", Icon: TreePalm },
   { id: "pin", label: "Pin", Icon: MapPin },
+  // Ticket 174: the Cultural Sites & Museums card (a clay jar).
+  { id: "museum", label: "Museum", Icon: Amphora },
 ] as const;
 
 export type CategoryIconId = (typeof CATEGORY_ICONS)[number]["id"];
 
 const byId: Record<string, LucideIcon> = Object.fromEntries(CATEGORY_ICONS.map((i) => [i.id, i.Icon]));
 
-// The eight built-in ones' own icons (unchanged since ticket 117).
+// The built-in ones' own icons (the first eight unchanged since ticket
+// 117). Cultural Sites & Museums (ticket 175) has the clay jar as its own,
+// so "Default" in /admin/categories keeps it instead of a pin.
 export const BUILT_IN_ICONS: Record<string, LucideIcon> = {
   mountain: Mountain,
   food: UtensilsCrossed,
@@ -56,6 +61,7 @@ export const BUILT_IN_ICONS: Record<string, LucideIcon> = {
   heritage: Landmark,
   hotel: Hotel,
   condominium: Building2,
+  cultural: Amphora,
 };
 
 // The icon a category's card shows: the one the team chose, else its own

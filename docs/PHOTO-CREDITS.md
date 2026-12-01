@@ -51,5 +51,22 @@ may read the credits table (supabase/sql/054 and 055).
 Most places have no credits saved yet, so they show the splash art until
 the team credits them. Moving the 30 Wikimedia credits from
 `src/lib/photo-credits.ts` into the dashboard is parked in `docs/LATER.md`.
-The home page's hero background is still a stock photo from Unsplash, whose
-licence needs no credit.
+Since 2026-11-30 the background of the home hero, the log-in pages
+(/login, Forgot password, Set new password), the team sign-in
+(/admin/login) and the admin dashboard is "Iloilo River, Taytay Forbes,
+Bonifacio Drive SB, Iloilo Provincial Capitol drone (Iloilo City;
+01-25-2026) (edited)" by **Patrickroque01**, **CC BY-SA 4.0**, from Wikimedia
+Commons
+(https://commons.wikimedia.org/wiki/File:Iloilo_River,_Taytay_Forbes,_Bonifacio_Drive_SB,_Iloilo_Provincial_Capitol_drone_(Iloilo_City;_01-25-2026)_(edited).jpg).
+We cut its centre to 16:9 and resized it (`public/iloilo-river-aerial.jpg`
+and its WebP copies, without the camera's Exif data); the Credits page
+says so. It replaced the Unsplash mountain photo.
+
+The photo the team first supplied, `public/lakatiloilo-background.jpeg`,
+is **not cleared for use** and is no longer shown anywhere. The team found
+it on the WONCA news page "Why You Should Join Us for WONCA APR 2026"
+(https://www.globalfamilydoctor.com/News/WhyYouShouldJoinUsforWONCA-APR2026.aspx),
+where it is stored as `Iloilo City_shutterstock_2305904237 (Large).jpg`: a
+Shutterstock stock photo WONCA licensed for its own article. A stock
+licence covers the buyer, not us. It was deleted from `public/` on
+2026-11-30, before it was ever committed or pushed.

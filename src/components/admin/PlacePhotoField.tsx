@@ -112,8 +112,8 @@ export function PlacePhotoField({
             ? `Photo: ${photo.name}.`
             : `New photo: ${photo.name}. It replaces the current one when you save.`
           : adding
-            ? "Needed. JPG, PNG or WebP from your computer; over 2 MB is made smaller for you."
-            : "JPG, PNG or WebP from your computer; over 2 MB is made smaller for you."}
+            ? "Needed. JPG, PNG or WebP from your computer; over 2 MB is made smaller for you. It is saved as a wide 16:9 photo: the middle is kept."
+            : "JPG, PNG or WebP from your computer; over 2 MB is made smaller for you. It is saved as a wide 16:9 photo: the middle is kept."}
       </p>
       {error && (
         <p id="place-photo-help" role="alert" className="text-sm font-medium text-amber-200">

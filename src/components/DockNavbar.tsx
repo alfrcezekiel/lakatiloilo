@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, UserRound, X } from "lucide-react";
+import { Bell, CircleUserRound, LogOut, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -12,7 +12,15 @@ import { displayNameOf, logOut as logOutOnThisDevice, useCurrentUser } from "@/l
 
 export function DockNavbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const { user, ready } = useCurrentUser();
+  const { user: checkedUser, ready: checked, fromLogin } = useCurrentUser();
+  // Fix 2026-11-29 (team report: the bell and profile icon blinked on every
+  // refresh). After a refresh the page knows at once that someone is logged
+  // in, but waited about half a second for the backend to say who, then
+  // popped the icons in and widened the bar. The navbar now shows them
+  // straight away from the details inside the saved login, and swaps in
+  // the backend's answer when it arrives (the same traveler).
+  const user = checkedUser ?? fromLogin;
+  const ready = checked || fromLogin !== null;
 
   // The Escape key closes the phone menu, like the close button.
   useEffect(() => {
@@ -50,7 +58,32 @@ export function DockNavbar() {
       Log in
     </Link>
   );
-  const barAccount = !ready ? null : user ? (
+  // Before the login is checked (a refresh: the page's code has not
+  // started yet), the bar holds the bell and profile icon, hidden, and "Log
+  // in". In a browser with a saved login, public/signed-in.js swaps them
+  // before the first paint (fix 2026-11-29, team request: the icons stay
+  // put on a refresh, a logged-in traveler never sees "Log in", and a
+  // logged-out bar keeps its own width). The icons here are stand-ins that
+  // look exactly like the real buttons; the real ones take their place as
+  // soon as the page knows who is logged in, so nothing moves or blinks.
+  const iconLook =
+    "flex size-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white";
+  const beforeCheck = (
+    <>
+      {/* Hidden unless signed-in.js shows it; inline, so it never depends
+          on a stylesheet having loaded. */}
+      <span aria-hidden="true" className="when-signed-in items-center gap-3" style={{ display: "none" }}>
+        <span className={iconLook}>
+          <Bell className="size-5" />
+        </span>
+        <span className={iconLook}>
+          <CircleUserRound className="size-5" />
+        </span>
+      </span>
+      <span className="when-signed-out">{logInLink}</span>
+    </>
+  );
+  const barAccount = !ready ? beforeCheck : user ? (
     <span className="flex items-center gap-3">
       <NotificationsBell user={user} />
       <ProfileMenu user={user} onLogOut={logOut} />
@@ -179,11 +212,10 @@ export function DockNavbar() {
                 {link.label}
               </button>
             ))}
-            {barAccount && (
-              <span className="hidden sm:flex items-center border-l border-white/25 pl-4">
-                {barAccount}
-              </span>
-            )}
+            {/* h-9: the same height with icons or "Log in". */}
+            <span className="hidden sm:flex h-9 items-center border-l border-white/25 pl-4">
+              {barAccount}
+            </span>
           </div>
           <button
             type="button"

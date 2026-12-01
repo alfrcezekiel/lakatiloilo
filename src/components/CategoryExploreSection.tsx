@@ -19,6 +19,9 @@ const categories = [
   { id: "festival", appliesTo: "destination" as const },
   { id: "nature", appliesTo: "destination" as const },
   { id: "heritage", appliesTo: "destination" as const },
+  // Built in since 2026-11-29 (team request); no photo of its own here, so
+  // its card uses the look worked out in builtInLooks (src/lib/labels.ts).
+  { id: "cultural", appliesTo: "destination" as const },
   { id: "hotel", appliesTo: "accommodation" as const },
   { id: "condominium", appliesTo: "accommodation" as const },
 ].map((category) => ({ ...category, name: sectionTitles[category.id] }));
@@ -72,23 +75,34 @@ export function CategoryExploreSection({
   renamed = {},
   looks = {},
 }: CategoryExploreSectionProps) {
-  // The built-in cards, then the team's own: a pin for a destination
-  // category, a bed for an accommodation kind.
+  // The built-in cards and the team's own: a pin for a destination
+  // category, a bed for an accommodation kind, unless an icon was chosen.
+  const builtInCards = categories.map((category) => ({
+    ...category,
+    name: renamed[category.id] ?? category.name,
+    icon: iconFor(category.id, looks[category.id]?.icon, category.appliesTo),
+    imageUrl: looks[category.id]?.imageUrl ?? categoryImages[category.id as keyof typeof categoryImages],
+    sectionId: undefined as string | undefined,
+  }));
+  const extraCards = (appliesTo: ExtraCategory["appliesTo"]) =>
+    extras
+      .filter((extra) => extra.appliesTo === appliesTo)
+      .map((extra) => ({
+        id: extra.id,
+        appliesTo: extra.appliesTo,
+        name: extra.name,
+        icon: iconFor(extra.id, extra.icon, extra.appliesTo),
+        imageUrl: extra.imageUrl,
+        sectionId: appliesTo === "destination" ? `${extra.id}-list` : "accommodation-list",
+      }));
+  // The team's own destination categories come after the built-in ones
+  // (Cultural Sites & Museums last of those) and before Hotels, in the
+  // same order as the list sections further down; their kinds come last.
   const cards = [
-    ...categories.map((category) => ({
-      ...category,
-      name: renamed[category.id] ?? category.name,
-      icon: iconFor(category.id, looks[category.id]?.icon, category.appliesTo),
-      imageUrl: looks[category.id]?.imageUrl ?? categoryImages[category.id as keyof typeof categoryImages],
-      sectionId: undefined as string | undefined,
-    })),
-    ...extras.map((extra) => ({
-      id: extra.id,
-      name: extra.name,
-      icon: iconFor(extra.id, extra.icon, extra.appliesTo),
-      imageUrl: extra.imageUrl,
-      sectionId: extra.appliesTo === "destination" ? `${extra.id}-list` : "accommodation-list",
-    })),
+    ...builtInCards.filter((card) => card.appliesTo === "destination"),
+    ...extraCards("destination"),
+    ...builtInCards.filter((card) => card.appliesTo === "accommodation"),
+    ...extraCards("accommodation"),
   ];
 
   const categorySectionIds: Record<string, string> = {
@@ -98,6 +112,7 @@ export function CategoryExploreSection({
     festival: "festival-list",
     nature: "nature-list",
     heritage: "heritage-list",
+    cultural: "cultural-list",
     hotel: "accommodation-list",
     condominium: "accommodation-list",
   };
@@ -148,7 +163,7 @@ export function CategoryExploreSection({
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
           {cards.map((category, index) => {
             const count = categoryCounts[category.id] || 0;
             const imageUrl = category.imageUrl;
@@ -161,8 +176,13 @@ export function CategoryExploreSection({
                 {/* The button inside the heading covers the whole card
                     (after:inset-0), so the card is one real button for the
                     keyboard and screen readers (evaluation 2026-11-12: it
-                    was a div with onClick). */}
-                <div className="relative group overflow-hidden rounded-2xl h-48 transition duration-300 hover:shadow-2xl motion-safe:hover:-translate-y-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-white">
+                    was a div with onClick).
+                    @container: the text and padding follow the card's own
+                    width, not the screen's (fix 2026-11-30, team report:
+                    "Condominiums", one long word, ran past its photo at 320
+                    and 375 px). Cards are also that narrow on a tablet,
+                    where four share a row. */}
+                <div className="@container relative group overflow-hidden rounded-2xl h-48 transition duration-300 hover:shadow-2xl motion-safe:hover:-translate-y-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-white">
                   {/* Original URL at full resolution (team request 2026-11-19):
                       no photoThumb/photoSrcSet resizing. */}
                   {imageUrl && (
@@ -174,15 +194,17 @@ export function CategoryExploreSection({
                     />
                   )}
                   <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/30 to-transparent" />
-                  <div className="absolute inset-0 flex flex-col justify-end p-6">
+                  <div className="absolute inset-0 flex flex-col justify-end p-3 @min-[9.5rem]:p-4 @min-[13rem]:p-6">
                     <category.icon aria-hidden="true" strokeWidth={1.75} className="size-10 shrink-0 mb-2 text-white" />
-                    <h3 className="text-xl font-semibold text-white mb-1">
+                    <h3 className="mb-1 text-sm font-semibold text-white @min-[9.5rem]:text-base @min-[13rem]:text-xl">
                       <button
                         type="button"
                         onClick={() => {
                           if (sectionId) scrollToSection(sectionId);
                         }}
-                        className="cursor-pointer select-none text-left after:absolute after:inset-0 focus:outline-none"
+                        // max-w-full, wrap-break-word: a longer word (the team can
+                        // rename a category) breaks instead of sticking out.
+                        className="max-w-full cursor-pointer select-none text-left wrap-break-word after:absolute after:inset-0 focus:outline-none"
                       >
                         {category.name}
                       </button>

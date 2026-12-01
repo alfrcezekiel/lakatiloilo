@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
-import { ADMIN_CATEGORIES_KEY } from "@/components/admin/AdminCategories";
+import { ADMIN_CATEGORIES_KEY } from "@/components/admin/admin-categories";
 import { ConfirmDeleteDialog } from "@/components/admin/ConfirmDeleteDialog";
 import { scheduleDelete } from "@/components/admin/PendingDeletes";
 import { ADMIN_TRASH_KEY, errorMessage } from "@/components/admin/admin-ui";

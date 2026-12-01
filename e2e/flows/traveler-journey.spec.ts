@@ -1,3 +1,4 @@
+import { placeName } from "../fixtures/places";
 import { PRETEND_TRAVELER, expect, pretendSession, test } from "../fixtures/test";
 
 // A traveler's whole visit, from the home page to a posted review, in one
@@ -19,6 +20,7 @@ test.describe("A traveler's whole visit", () => {
     page,
     pretendLogin,
   }) => {
+    const name = await placeName(page);
     // Arrange: pretend answers for the login and the save.
     await pretendLogin({ alreadyLoggedIn: false });
     await page.route("**/api/v1/auth/login", (route) => route.fulfill({ json: { session: pretendSession() } }));
@@ -46,12 +48,12 @@ test.describe("A traveler's whole visit", () => {
     // 1. Search from the home page.
     await page.goto("/");
     const search = page.getByRole("combobox", { name: "Where to?" });
-    await search.fill("La Paz Batchoy");
+    await search.fill(name);
     await expect(page.getByRole("option").first()).toBeVisible();
     await search.press("Enter");
 
     // 2. The place page.
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("La Paz Batchoy");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
     await expect(page.getByRole("heading", { level: 2, name: "Reviews" })).toBeVisible();
     const placePath = new URL(page.url()).pathname;
     const placeId = placePath.split("/").pop();

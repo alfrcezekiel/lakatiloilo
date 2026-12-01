@@ -10,7 +10,8 @@ import { PHOTO_MESSAGE, ReviewPhotosService, type UploadedPhoto } from '../../sr
 
 // Ticket 164: every photo upload — a traveler's review photo and the
 // /admin place photo (new place, extra photos and a replaced photo all use
-// PlacePhotosService.upload) — saves a JPG or PNG as WebP. Supabase is the
+// PlacePhotosService.upload) — saves a JPG or PNG as WebP. Since
+// 2026-11-30 a place photo is also cut to 16:9 (at most 1920 x 1080). Supabase is the
 // shared pretend one; its Storage here only records what would be saved.
 
 type Saved = { bucket: string; path: string; body: Buffer; contentType: string };
@@ -89,9 +90,14 @@ describe('photo uploads save WebP (ticket 164)', () => {
     expect(url).toMatch(/^https:\/\/storage\.example\.test\/place-photos\/destination\/place-1\/[0-9a-f-]{36}\.webp$/);
     expect(saved[0]).toMatchObject({ bucket: 'place-photos', contentType: 'image/webp' });
     expect(saved[0].body.length).toBeLessThan(photo.size);
+    // Cut to 16:9 since 2026-11-30 (team request); a small photo is not enlarged.
+    const meta = await sharp(saved[0].body).metadata();
+    expect([meta.width, meta.height]).toEqual([320, 180]);
   });
 
-  it('keeps an /admin place photo sent as WebP as it is', async () => {
+  // Change 2026-11-30 (team request): a place photo sent as WebP is no
+  // longer kept as it is; like every place photo it is cut to 16:9.
+  it('cuts an /admin place photo sent as WebP to 16:9 too', async () => {
     const { saved, placePhotos } = await setUp();
     const photo = await upload('webp');
 
@@ -99,7 +105,8 @@ describe('photo uploads save WebP (ticket 164)', () => {
 
     expect(url).toMatch(/\.webp$/);
     expect(saved[0].contentType).toBe('image/webp');
-    expect(saved[0].body.equals(photo.buffer)).toBe(true);
+    const meta = await sharp(saved[0].body).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(['webp', 320, 180]);
   });
 
   it('refuses a file that starts like a JPG but is not a photo, with the usual message, and saves nothing', async () => {

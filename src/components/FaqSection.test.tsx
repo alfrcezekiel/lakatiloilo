@@ -139,6 +139,22 @@ describe("topic chips and the footer link (ticket 171)", () => {
     expect(screen.getAllByRole("button", { expanded: false })).toHaveLength(2);
   });
 
+  it("stays on All when the topic it fell back from comes back (code review 2026-11-29)", async () => {
+    const { rerender } = render(<FaqSection faqs={FAQS} loading={false} />);
+    const user = userEvent.setup();
+    await user.click(chip(/^Finding the right place/));
+    rerender(<FaqSection faqs={FAQS.filter((f) => f.topic !== "finding_places")} loading={false} />);
+    await user.click(question(/What is Lakat Iloilo/));
+
+    // The team shows a question in that topic again.
+    rerender(<FaqSection faqs={FAQS} loading={false} />);
+
+    expect(chip(/^All/)).toHaveAttribute("aria-pressed", "true");
+    expect(chip(/^Finding the right place/)).toHaveAttribute("aria-pressed", "false");
+    // The traveler's open question stays open.
+    expect(question(/What is Lakat Iloilo/)).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("has a FAQs link in the footer only when the section is there", () => {
     const { rerender } = render(<Footer hasFaqs />);
     expect(screen.getByRole("button", { name: "FAQs" })).toBeInTheDocument();

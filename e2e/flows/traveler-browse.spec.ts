@@ -1,9 +1,8 @@
+import { PLACE_PATH, placeName } from "../fixtures/places";
 import { expect, test } from "../fixtures/test";
 
 // A traveler finding a place, on a laptop and on a 375 px phone. Uses the
 // team's running website and backend for public reads only.
-
-const BREAKTHROUGH = "/destinations/5d1155a1-6e40-417d-9c84-09a990cae00d";
 
 test.describe("Browsing places", () => {
   test("the home page greets the traveler and lists places to visit", async ({ page }) => {
@@ -15,26 +14,28 @@ test.describe("Browsing places", () => {
   });
 
   test("searching by keyboard finds a place and Enter opens it", async ({ page }) => {
+    const name = await placeName(page);
     await page.goto("/");
     const search = page.getByRole("combobox", { name: "Where to?" });
 
-    await search.fill("batchoy");
+    await search.fill(name);
 
     const options = page.getByRole("option");
     await expect(options.first()).toBeVisible();
-    await expect(options).toContainText(["La Paz Batchoy", "Netong's Batchoy", "Ted's Oldtimer Batchoy"]);
+    await expect(options).toContainText([name]);
 
     await search.press("Enter");
 
-    await expect(page).toHaveURL(/\/destinations\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("La Paz Batchoy");
+    await expect(page).toHaveURL(new RegExp(`${PLACE_PATH}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   });
 
   test("a place page shows its name, About and Reviews, and leads back home", async ({ page }) => {
-    await page.goto(BREAKTHROUGH);
+    const name = await placeName(page);
+    await page.goto(PLACE_PATH);
 
-    await expect(page).toHaveTitle("Breakthrough Restaurant · Lakat Iloilo");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Breakthrough Restaurant");
+    await expect(page).toHaveTitle(`${name} · Lakat Iloilo`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
     await expect(page.getByRole("heading", { level: 2, name: "About" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Reviews" })).toBeVisible();
 
@@ -44,14 +45,15 @@ test.describe("Browsing places", () => {
   });
 
   test("opening a place from a home page card", async ({ page }) => {
+    const name = await placeName(page);
     await page.goto("/");
-    const card = page.locator(`a[href="${BREAKTHROUGH}"]`).first();
+    const card = page.locator(`a[href="${PLACE_PATH}"]`).first();
     await card.scrollIntoViewIfNeeded();
 
     await card.click();
 
-    await expect(page).toHaveURL(new RegExp(`${BREAKTHROUGH}$`));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Breakthrough Restaurant");
+    await expect(page).toHaveURL(new RegExp(`${PLACE_PATH}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   });
 
   test("an old or mistyped place link shows a friendly page, not an error", async ({ page }) => {
@@ -63,7 +65,7 @@ test.describe("Browsing places", () => {
   });
 
   test("no page scrolls sideways (nothing wider than the screen)", async ({ page }) => {
-    for (const path of ["/", BREAKTHROUGH, "/login"]) {
+    for (const path of ["/", PLACE_PATH, "/login"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 

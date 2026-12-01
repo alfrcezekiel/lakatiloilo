@@ -6,10 +6,10 @@ import sharp = require('sharp');
 import { stripJpeg, stripPng, stripWebp } from './strip-metadata';
 
 // Saving photos as WebP (ticket 164, reviews & media round; sharp agreed by
-// the team on 2026-11-22). Used by every photo upload: a traveler's review
-// photos and, in /admin, a new place's photo, its extra photos and a
-// replaced photo (they all go through ReviewPhotosService.upload or
-// PlacePhotosService.upload).
+// the team on 2026-11-22). Used for a traveler's review photos
+// (ReviewPhotosService.upload). Since 2026-11-30 the team's place photos in
+// /admin are cut to 16:9 and resized instead (admin/place-photo-crop.ts),
+// so the "never resized" rule below is for review photos only.
 //
 // The team asked for smaller files that look the same, so:
 // - The width and height never change (no resizing).

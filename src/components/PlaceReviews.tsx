@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { getReviews, type Review } from "@/lib/api";
 import { useTableChanges } from "@/lib/realtime";
 import { loginToken, useCurrentUser } from "@/lib/login";
-import { Fact, StatTile } from "@/components/PlaceDetail";
+import { Fact, StatTile } from "@/components/PlaceHero";
 
 type PlaceType = "destination" | "accommodation";
 type Place = { placeType: PlaceType; placeId: string };

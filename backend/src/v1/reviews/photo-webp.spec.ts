@@ -113,7 +113,8 @@ describe('toSmallerWebp', () => {
       .toBuffer();
 
     await expect(toSmallerWebp({ buffer: bomb, contentType: 'image/png', extension: 'png' })).rejects.toThrow();
-  });
+    // Making the big picture takes longer than Jest's 5 s on a busy computer.
+  }, 30_000);
 
   it('saves a PNG with a transparency channel but no see-through pixel as a normal WebP, not lossless', async () => {
     const solid = await photoPixels(400, 300, 3).ensureAlpha(1).png().toBuffer();

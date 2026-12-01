@@ -85,9 +85,10 @@ export function photoThumb(url: string, width: number): string {
   return variant(url, width)?.url ?? url;
 }
 
-// Review thumbnails use a smaller, full-frame delivery copy while the
-// opened dialog keeps the original. The contain resize preserves the whole
-// source within the square preview instead of cropping it.
+// Review thumbnails use a smaller delivery copy while the opened dialog
+// keeps the original. Since ticket 176 the square preview is filled (edges
+// trimmed, centre kept), so the copy is cropped the same way ("cover")
+// instead of fitted inside with empty bands ("contain").
 export function reviewPhotoThumb(url: string, width = 224): string {
   try {
     const parsed = new URL(url);
@@ -96,7 +97,7 @@ export function reviewPhotoThumb(url: string, width = 224): string {
     if (!object) return url;
 
     parsed.pathname = `/storage/v1/render/image/public/review-photos/${object[1]}`;
-    parsed.search = `?width=${width}&height=${width}&resize=contain&quality=60&format=webp`;
+    parsed.search = `?width=${width}&height=${width}&resize=cover&quality=60&format=webp`;
     return parsed.toString();
   } catch {
     return url;

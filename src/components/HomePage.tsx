@@ -36,6 +36,7 @@ const destinationSections = [
   "festival",
   "nature",
   "heritage",
+  "cultural",
 ].map((category) => ({ category, title: sectionTitles[category] }));
 
 // What the server sends for the home page (see src/app/page.tsx). `failed`
@@ -192,7 +193,7 @@ export function HomePage({ places }: { places: Promise<HomePlaces> }) {
   );
 
   // Categories and kinds added from the dashboard that have at least one
-  // place (ticket 117): each gets a chip, a card and a list like the eight
+  // place (ticket 117): each gets a chip, a card and a list like the nine
   // built-in ones. Worked out from every place, whatever the location
   // filter, so a card does not come and go with the filter.
   const extras = useMemo(

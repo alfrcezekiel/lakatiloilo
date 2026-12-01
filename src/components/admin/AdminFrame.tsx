@@ -1,7 +1,8 @@
 import { HeroBackground } from "@/components/HeroBackground";
 
 // The background every admin page sits on (admin dashboard & moderation
-// round, ticket 107): the site's Iloilo mountain photo, darkened with a
+// round, ticket 107): the site's aerial Iloilo photo (since 2026-11-29),
+// darkened with a
 // deep teal layer so white text on the glass panels stays readable (WCAG
 // AA).
 export function AdminFrame({ children }: { children: React.ReactNode }) {
