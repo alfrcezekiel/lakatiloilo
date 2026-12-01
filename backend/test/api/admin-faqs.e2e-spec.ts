@@ -269,3 +269,9 @@ describe('hidden characters (code review 2026-11-28)', () => {
     ).toEqual({ question: 'Is it free?', answer: 'Yes.\n\nReally.', topic: 'Beaches', is_shown: false });
   });
 });
+
+describe('zero-width spaces (code review 2026-11-29)', () => {
+  it('takes them out of a typed topic, so it joins the one that looks the same', () => {
+    expect(faqChangesFrom({ question: 'Q?', answer: 'A.', topic: 'Beaches\u200b\u2060' }, true).topic).toBe('Beaches');
+  });
+});

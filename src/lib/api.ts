@@ -1,5 +1,5 @@
 import axios from "axios";
-import { backendPassHeaders } from "./backend-headers";
+import { BACKEND_PASS_HEADER, backendPassHeaders } from "./backend-headers";
 import { env } from "@/env";
 
 // Calls to the NestJS backend (backend/), made with axios. Every page and
@@ -26,6 +26,9 @@ export interface Destination {
   description: string;
   category: string;
   location_type: string;
+  // A mountain's height in metres above sea level (ticket 182). Missing
+  // from a backend that does not know it yet.
+  summit_elevation_m?: number | null;
   // On GET /v1/destinations/:id only (ticket 135).
   photo_credit?: PublicPhotoCredit | null;
   // Its other allowed photos, in order (ticket 146); one place only.
@@ -75,7 +78,13 @@ const backendBase = () => {
 };
 
 const api = () => {
-  if (!client) client = axios.create({ baseURL: backendBase(), timeout: 10_000, headers: backendPassHeaders() });
+  client ??= axios.create({
+    baseURL: backendBase(),
+    timeout: 10_000,
+    headers: backendPassHeaders(),
+    // Dropped on a redirect to another site, like a login token.
+    sensitiveHeaders: [BACKEND_PASS_HEADER],
+  });
   return client;
 };
 
@@ -120,6 +129,17 @@ export interface PlaceRating {
 // Every reviewed place's average stars and number of reviews
 // (GET /v1/ratings, anyone). Places with no reviews are not in the list.
 export const getRatings = async () => (await get<PlaceRating[]>("/v1/ratings")) ?? [];
+
+// A place the home page features (ticket 186). ranked: chosen by travelers'
+// ratings and engagement; false when it fills an empty spot.
+export interface FeaturedPlace {
+  place_type: "destination" | "accommodation";
+  place_id: string;
+  ranked: boolean;
+}
+
+// The featured places, in the order to show them (GET /v1/featured, anyone).
+export const getFeatured = async () => (await get<FeaturedPlace[]>("/v1/featured")) ?? [];
 
 export const getAccommodation = (id: string) =>
   // 400: the id in the address is not a real id (e.g. /accommodations/abc), so
@@ -961,6 +981,9 @@ export interface AdminPlaceDetails {
   location_type: string;
   latitude: number;
   longitude: number;
+  // A mountain's height in metres above sea level, or null (ticket 182).
+  // Missing from a backend that does not know it yet.
+  summit_elevation_m?: number | null;
   photo_url: string | null;
   updated_at: string;
   // The photo's credits and copyright, or null before any are saved
@@ -1087,7 +1110,13 @@ export interface AdminPlaceChanges {
   longitude: number;
   phone?: string;
   email?: string;
+  // Mountains only (ticket 182): digits, or empty to clear it. Left out
+  // keeps the saved one.
+  summit_elevation_m?: string;
 }
+
+// The same limits as the backend and the database (migration 20261130114956).
+export const SUMMIT_ELEVATION = { min: 1, max: 3000 } as const;
 
 // Inside Iloilo: the same box as the backend and the database (048).
 export const ILOILO = { latitude: [10.4, 11.7], longitude: [121.8, 123.3] } as const;

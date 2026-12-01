@@ -1,6 +1,6 @@
 # Lakat Iloilo: A Centralized Geo-Tourism Discovery Platform for Tourist Destinations, Accommodations, Local Cuisines, Interactive Mapping and Travel Guidance in Iloilo City and Iloilo Province
 
-**Your live URL:** https://lakat-iloilo.vercel.app/
+**Your live URL:** https://lakatiloilo.com
 
 ## About Lakat Iloilo
 
@@ -95,6 +95,16 @@ npm run dev
 
 Open http://localhost:3000. You should see the same page as your live
 URL.
+
+After every `git pull`, run these two, so new packages (such as `suncalc`)
+and new database changes are on your laptop too. Without the second, your
+own backend can't read the places. It keeps your local data, and changes
+your local database only. Never add `--linked` or `--remote`.
+
+```bash
+npm install
+npx supabase migration up
+```
 
 **4. Start Claude Code**
 

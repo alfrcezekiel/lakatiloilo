@@ -8,7 +8,7 @@ open card gets an amber accent line and a brighter border.
 
 **Blocked by:** 169
 
-**Status:** checked by the team on localhost (2026-11-28); waiting for the live URL
+**Status:** checked on localhost (2026-11-28) and on the live URL (2026-11-29)
 
 - [x] A public endpoint answers only the shown questions, in order; a
       logged-out visitor cannot read a hidden one through it
@@ -23,7 +23,7 @@ open card gets an amber accent line and a brighter border.
 - [x] With "reduce motion" on, answers appear without sliding
 - [x] While loading, the title and 4 skeleton cards show; with no shown
       question the section is hidden
-- [ ] Works on the live URL: the team opens and closes questions with the
+- [x] Works on the live URL: the team opens and closes questions with the
       mouse and with the keyboard
 
 **Progress (2026-11-28):** built and checked on localhost only.
@@ -47,3 +47,16 @@ open card gets an amber accent line and a brighter border.
   page's last teal-to-emerald section with the place lists, so there is
   one background and no colour seam.
 - Not checked: anything on the live URL.
+
+**Live URL (2026-11-29):** the team merged staging into main and asked for
+the live URL box to be ticked. Checked read-only on the live site the same
+day: GET https://api.lakatiloilo.com/v1/faqs answers 200 with the shown
+questions only (id, question, answer, topic); the admin FAQ endpoints answer
+401 with no login and with a fake login; the home page and /faqs show
+"Frequently asked questions"; /admin/faqs is "not found" when logged out.
+
+**Team check on the live URL (2026-11-29):** after the merge into main, the
+team confirmed the whole FAQs round works on the live URL and ticked every
+FAQs box in docs/SPEC.md's "Done for the demo" list (the admin actions with
+Undo, the 13th question refused, an Other topic, /faqs, and the live
+updates). The read-only checks in the note above were Claude's own.

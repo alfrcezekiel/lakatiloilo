@@ -26,6 +26,12 @@ try {
 //   BASE_URL=http://localhost:3100 npm run test:e2e
 // (PowerShell: $env:BASE_URL="http://localhost:3100"; npm run test:e2e)
 const LOCAL = process.env.BASE_URL ?? "http://localhost:3000";
+// Tests that fill in forms or use seed data run on this computer only, never
+// on staging or production (team rule 2026-11-30; e2e/fixtures/local-only.ts
+// checks the database too).
+if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(LOCAL)) {
+  throw new Error(`BASE_URL must be a localhost address, not ${LOCAL}: these tests run on your own computer only.`);
+}
 
 export default defineConfig({
   testDir: "./e2e",

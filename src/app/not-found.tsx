@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cn } from "@/lib/utils";
-import { BackLink, tones } from "@/components/PlaceDetail";
+import { tones } from "@/components/place-tones";
+import { BackLink } from "@/components/PlaceDetail";
 import { AdminAccessRecovery } from "@/components/admin/AdminAccessRecovery";
 
 export const metadata: Metadata = {

@@ -13,23 +13,18 @@ import { PlaceReviewsProvider, RatingFact } from "@/components/PlaceReviews";
 import { LivePlace } from "@/components/LivePlace";
 import { PlaceMap } from "@/components/PlaceMap";
 import { SectionTabs } from "@/components/PlaceDetailClient";
+import { tones } from "@/components/place-tones";
 import {
   directionsUrl,
-  Fact,
-  KeepExploring,
   PageGlow,
-  PanelFact,
   PlaceBody,
-  PlaceHero,
   PlaceNav,
-  PlacePhotosSection,
   PlaceNotFound,
-  QuickFacts,
+  PlacePhotosSection,
   SectionHeading,
-  SidePanel,
-  tones,
-  type PanelAction,
 } from "@/components/PlaceDetail";
+import { Fact, PlaceHero, QuickFacts } from "@/components/PlaceHero";
+import { KeepExploring, type PanelAction, PanelFact, SidePanel } from "@/components/SidePanel";
 
 // cache(): the tab title (generateMetadata) and the page both need the
 // accommodation, and share one backend answer per visit (like the traveler page).
@@ -166,7 +161,6 @@ export default async function AccommodationDetailPage({
         ]}
       />
       <PlaceHero
-        tone="accommodation"
         photoUrl={accommodation.photo_url}
         name={accommodation.name}
         chips={[type, area]}
@@ -231,6 +225,7 @@ export default async function AccommodationDetailPage({
                     Getting there
                   </SectionHeading>
                   <PlaceMap
+                    mode="city"
                     tone="accommodation"
                     name={accommodation.name}
                     address={accommodation.address}

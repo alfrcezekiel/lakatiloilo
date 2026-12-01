@@ -8,7 +8,7 @@ At most 12 questions can be shown at once.
 
 **Blocked by:** 168
 
-**Status:** checked by the team on localhost (2026-11-28); waiting for the live URL
+**Status:** checked on localhost (2026-11-28) and on the live URL (2026-11-29)
 
 - [x] **Add a question** opens the empty form; a new question goes to the
       end of its topic
@@ -22,7 +22,7 @@ At most 12 questions can be shown at once.
 - [x] A logged-out visitor and a traveler who is not an admin are refused
       by the add and edit endpoints (checked with curl: status codes and
       messages reported)
-- [ ] Works on the live URL: the team corrects the starter questions and
+- [x] Works on the live URL: the team corrects the starter questions and
       ticks 6 or more to show
 
 **Progress (2026-11-28):** built and checked on localhost only.
@@ -45,3 +45,24 @@ At most 12 questions can be shown at once.
   Edit and the 409 (API).
 - The local test questions and test traveler were removed afterwards.
 - Not checked: anything on the live URL.
+
+**Live URL (2026-11-29):** the release is live (GET
+https://api.lakatiloilo.com/v1/faqs answers 200; the admin endpoints answer
+401 without a real login). The live box stays unticked: production shows 5
+questions, and the box asks for 6 or more. It is ticked once the team shows
+a sixth.
+
+**Live URL, later the same day (2026-11-29):** the team corrected and added
+questions and showed more: GET https://api.lakatiloilo.com/v1/faqs now
+answers with 7 shown questions (New to Iloilo 2, About Lakat Iloilo 3,
+Finding the right place 2), so the live box is ticked.
+
+**Team check on the live URL (2026-11-29):** after the merge into main, the
+team confirmed the whole FAQs round works on the live URL and ticked every
+FAQs box in docs/SPEC.md's "Done for the demo" list (the admin actions with
+Undo, the 13th question refused, an Other topic, /faqs, and the live
+updates). The read-only checks in the note above were Claude's own.
+
+**Code review (2026-11-29):** the form's character counts now count the
+tidied text, as the checks and the backend do (a pasted question with
+double spaces showed "153 of 150" and still saved).

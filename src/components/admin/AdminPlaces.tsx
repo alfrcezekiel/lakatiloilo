@@ -18,7 +18,7 @@ import {
 import { usePendingKeys } from "@/components/admin/PendingDeletes";
 import { ADMIN_LIVE_QUIET_MS, AdminLoadError, adminQuerySettings } from "@/components/admin/admin-ui";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getAdminPlaces, type AdminPlaceRow, type AdminPlaceType } from "@/lib/api";
+import { getAdminPlaces, getCategories, type AdminPlaceRow, type AdminPlaceType } from "@/lib/api";
 import { freshToken } from "@/lib/login";
 import { useTableChanges, type LiveTable } from "@/lib/realtime";
 import { cn } from "@/lib/utils";
@@ -51,6 +51,19 @@ export const kindLabel = (kind: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+// A category's or kind's name as the team wrote it (change 2026-11-29,
+// team request, ticket 175): "cultural" -> "Cultural Sites & Museums", and
+// a renamed one shows its new name. It uses the same list as the place
+// form, which /admin/categories refreshes after a rename. Until that list
+// arrives (or if it fails), the id made readable, as before.
+export function useKindName() {
+  const categories = useQuery({ queryKey: ["categories"], queryFn: getCategories });
+  return useMemo(() => {
+    const names = new Map((categories.data ?? []).map((category) => [category.id, category.name]));
+    return (kind: string) => names.get(kind) ?? kindLabel(kind);
+  }, [categories.data]);
+}
+
 type Filter = "all" | AdminPlaceType;
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
@@ -58,14 +71,15 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "accommodation", label: "Accommodations" },
 ];
 
-const matches = (place: AdminPlaceRow, words: string[]) => {
+const matches = (place: AdminPlaceRow, words: string[], kindName: string) => {
   // "credit missing" too, so searching "credit" finds the photos to check.
+  // The kind's id and its name, so "cultural" and "museums" both find it.
   const haystack =
-    `${place.name} ${place.address} ${place.kind} ${typeLabel(place.type)} ${place.credit_missing ? "credit missing" : ""}`.toLowerCase();
+    `${place.name} ${place.address} ${place.kind} ${kindName} ${typeLabel(place.type)} ${place.credit_missing ? "credit missing" : ""}`.toLowerCase();
   return words.every((word) => haystack.includes(word));
 };
 
-function PlaceRow({ place }: { place: AdminPlaceRow }) {
+function PlaceRow({ place, kindName }: { place: AdminPlaceRow; kindName: string }) {
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-white/20 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
       <div className="min-w-0 flex-1">
@@ -81,7 +95,7 @@ function PlaceRow({ place }: { place: AdminPlaceRow }) {
           </p>
         )}
         <p className="mt-0.5 text-sm text-white/80">
-          {typeLabel(place.type)} · {kindLabel(place.kind)}
+          {typeLabel(place.type)} · {kindName}
         </p>
         {/* What the sorting uses (ticket 129): stars and reviews. */}
         <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/75">
@@ -187,12 +201,13 @@ function PlacesList() {
     [places.data, pendingKeys],
   );
 
+  const kindName = useKindName();
   const shown = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return listed
-      .filter((place) => (filter === "all" || place.type === filter) && matches(place, words))
+      .filter((place) => (filter === "all" || place.type === filter) && matches(place, words, kindName(place.kind)))
       .sort(SORTS[sort]);
-  }, [listed, query, filter, sort]);
+  }, [listed, query, filter, sort, kindName]);
 
   if (places.isPending) return <PlacesSkeleton />;
 
@@ -295,7 +310,7 @@ function PlacesList() {
       ) : (
         <ul className={cn(adminGlass, "space-y-2 p-3 sm:p-4")}>
           {onPage.map((place) => (
-            <PlaceRow key={`${place.type}-${place.id}`} place={place} />
+            <PlaceRow key={`${place.type}-${place.id}`} place={place} kindName={kindName(place.kind)} />
           ))}
         </ul>
       )}

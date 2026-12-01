@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { requireLocalStack } from "../fixtures/local-only";
+import { PLACE_PATH } from "../fixtures/places";
 
 // REAL WRITES: a review's whole life with the team's own TEST account.
 // Write → edit → reply → delete the reply → mark another review Helpful →
@@ -8,16 +10,18 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 //   - The TEAM runs it (`npm run test:writes`), with a dedicated test
 //     account they created, read from .env.test.local (never committed).
 //     Without that account every test here is skipped.
-//   - Localhost only: the website and backend on this laptop. The backend
-//     writes to the HOSTED database, so for a few seconds the test review
-//     is real and public, starting with "[test]".
+//   - Local only (team rule 2026-11-30): the website, backend and database
+//     on this laptop. It refuses to start on staging or production, also
+//     through `npm run dev:staging` (fixtures/local-only.ts). The test
+//     account is therefore one on the LOCAL database, and every text starts
+//     with "[test]".
 //   - It cleans up after itself, even if a step fails (see afterAll).
 //
 // Steps run in order and share one logged-in page (describe.serial).
 
 const EMAIL = process.env.E2E_TEST_EMAIL ?? "";
 const PASSWORD = process.env.E2E_TEST_PASSWORD ?? "";
-const PLACE = process.env.E2E_TEST_PLACE || "/destinations/5d1155a1-6e40-417d-9c84-09a990cae00d";
+const PLACE = process.env.E2E_TEST_PLACE || PLACE_PATH;
 // The browser reaches the backend through the website's /api proxy (ticket 152).
 const API = "http://localhost:3000/api";
 
@@ -40,6 +44,7 @@ test.describe.serial("Real writes with the team's test account", () => {
   const ownReview = () => page.locator(`#review-${reviewId}`);
 
   test.beforeAll(async ({ browser }) => {
+    await requireLocalStack("http://localhost:3000");
     page = await browser.newPage({ baseURL: "http://localhost:3000" });
     // Same safety net as every local test: only localhost.
     await page.route((url) => !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url.href) && !/^(data|blob):/.test(url.href), (route) =>

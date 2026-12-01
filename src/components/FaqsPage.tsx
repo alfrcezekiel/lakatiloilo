@@ -50,7 +50,7 @@ export function FaqsPage({ faqs, failed }: { faqs: Faq[]; failed: boolean }) {
   const router = useRouter();
   useTableChanges(LISTEN, router.refresh);
   const topics = topicsOf(faqs);
-  const current = useCurrentSection(topics.length);
+  const current = useCurrentSection(topics.map((topic) => topic.id));
 
   return (
     <main className="min-h-screen bg-linear-to-br from-teal-900 to-emerald-800 text-white">
@@ -197,10 +197,16 @@ export function FaqsPage({ faqs, failed }: { faqs: Faq[]; failed: boolean }) {
 
 // Which topic section the traveler is reading: the one crossing a line a
 // third of the way down the screen. The menu marks it (aria-current).
-function useCurrentSection(count: number): number {
+// The watcher starts again whenever the topics themselves change, not only
+// their number (code review 2026-11-29: a live update that swapped one
+// topic for another left the new section unwatched), and a mark whose
+// topic is gone goes back to the first topic.
+function useCurrentSection(topicIds: string[]): number {
   const [current, setCurrent] = useState(0);
+  // One string, so the watcher only restarts when the list really changes.
+  const key = topicIds.join("\n");
   useEffect(() => {
-    if (count === 0) return;
+    if (!key) return;
     const sections = [...document.querySelectorAll<HTMLElement>("[data-faq-section]")];
     const observer = new IntersectionObserver(
       (entries) => {
@@ -211,6 +217,6 @@ function useCurrentSection(count: number): number {
     );
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
-  }, [count]);
-  return current;
+  }, [key]);
+  return current < topicIds.length ? current : 0;
 }

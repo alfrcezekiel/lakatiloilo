@@ -250,7 +250,7 @@ function AddPhoto({ place, count }: { place: AdminPlaceDetails; count: number })
       >
         {preparing
           ? "Making your photo smaller…"
-          : (fileError ?? "JPG, PNG or WebP from your computer; over 2 MB is made smaller for you.")}
+          : (fileError ?? "JPG, PNG or WebP from your computer; over 2 MB is made smaller for you. It is saved as a wide 16:9 photo: the middle is kept.")}
       </p>
       <PhotoCreditsField
         credits={credits}

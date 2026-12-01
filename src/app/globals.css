@@ -184,7 +184,7 @@ body {
   overflow: hidden;
   border-radius: 16px !important;
   border: 1px solid rgb(255 255 255 / 0.25);
-  background: rgb(15 23 42 / 0.55) !important;
+  background: rgb(15 23 42 / 0.85) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -197,6 +197,29 @@ body {
 }
 .mapboxgl-ctrl-group .mapboxgl-ctrl-icon {
   filter: invert(1);
+}
+/* No white box behind a hovered button (Mapbox's own): the icon brightens. */
+.mapboxgl-ctrl-group button:not(:disabled):hover {
+  background-color: transparent !important;
+}
+.mapboxgl-ctrl-group button:not(:disabled):hover .mapboxgl-ctrl-icon {
+  filter: invert(1) brightness(1.5);
+}
+.mapboxgl-ctrl-group .mapboxgl-ctrl-compass:not(:disabled):hover .mapboxgl-ctrl-icon {
+  filter: brightness(1.2);
+}
+/* Inside the button: the group's rounded corners cut off an outer one. */
+.mapboxgl-ctrl-group button:focus-visible {
+  box-shadow: none !important;
+  outline: 2px solid #fff;
+  outline-offset: -5px;
+  border-radius: 14px;
+}
+/* The compass (ticket 180): Mapbox's grey needle disappears on the dark
+   glass, so ours has a coral north and a white south. */
+.mapboxgl-ctrl-group .mapboxgl-ctrl-compass .mapboxgl-ctrl-icon {
+  filter: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'%3E%3Ccircle cx='14.5' cy='14.5' r='10.5' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/%3E%3Cpath d='M14.5 2.5 19 14.5H10Z' fill='%23FF6F59'/%3E%3Cpath d='M14.5 26.5 10 14.5h9Z' fill='%23fff'/%3E%3C/svg%3E") !important;
 }
 .mapboxgl-popup-content {
   border-radius: 18px !important;

@@ -277,7 +277,9 @@ export class AdminController {
 
   // PATCH /v1/admin/places/<destination|accommodation>/<id>   (ticket 112)
   // body: { name, description, address } (+ phone, email for an
-  // accommodation; empty means none). Answers with the saved place.
+  // accommodation; empty means none), and since ticket 182 an optional
+  // summit_elevation_m for a destination (left out keeps the saved one,
+  // empty or null clears it). Answers with the saved place.
   // 400 with a plain sentence for an empty or too long field; 404 for an
   // unknown place.
   @Patch('places/:type/:id')
@@ -318,7 +320,7 @@ export class AdminController {
   // POST /v1/admin/places/<destination|accommodation>   (ticket 120)
   // A form with the same fields as PATCH (name, description, address,
   // kind, location_type, latitude, longitude, + phone and email for an
-  // accommodation) and a required file field "photo" (JPG, PNG or WebP,
+  // accommodation, + summit_elevation_m for a destination) and a required file field "photo" (JPG, PNG or WebP,
   // up to 2 MB), plus the photo credits fields as in PUT .../credits
   // (ticket 133). Adds the place and answers 201 with it. 400 with a plain
   // sentence for a missing or wrong field or photo; nothing is saved then.

@@ -2,8 +2,8 @@ import { ReactNode } from "react";
 import { HeroBackground } from "@/components/HeroBackground";
 import { Reveal } from "@/components/Reveal";
 
-// The misty mountain photo behind the hero is HeroBackground, shared with
-// the login pages and the admin dashboard, in sizes that fit the screen.
+// The aerial photo of Iloilo behind the hero is HeroBackground, shared with
+// the log-in pages and the admin dashboard (team request, 2026-11-29).
 
 interface HeroSectionProps {
   children?: ReactNode;
@@ -14,7 +14,7 @@ export function HeroSection({ children }: HeroSectionProps) {
     <section className="relative min-h-screen bg-linear-to-br from-teal-800 via-emerald-700 to-green-600">
       {/* Background Image */}
       <div className="absolute inset-0">
-        <HeroBackground alt="Iloilo sunset" className="opacity-40" />
+        <HeroBackground className="opacity-40" />
         {/* Dark teal green gradient overlay */}
         <div className="absolute inset-0 bg-linear-to-br from-teal-900/60 via-emerald-800/60 to-green-700/60" />
       </div>

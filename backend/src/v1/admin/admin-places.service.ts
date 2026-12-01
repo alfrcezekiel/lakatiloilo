@@ -80,11 +80,13 @@ export class AdminPlacesService {
         type === 'destination'
           ? `select id, 'destination' as type, name, coalesce(description, '') as description, address,
                     null as phone, null as email, category as kind, location_type,
-                    latitude::float8 as latitude, longitude::float8 as longitude, photo_url, updated_at
+                    latitude::float8 as latitude, longitude::float8 as longitude, summit_elevation_m,
+                    photo_url, updated_at
                from public.destinations where id = $1`
           : `select id, 'accommodation' as type, name, coalesce(description, '') as description, address,
                     phone, email, type as kind, location_type,
-                    latitude::float8 as latitude, longitude::float8 as longitude, photo_url, updated_at
+                    latitude::float8 as latitude, longitude::float8 as longitude, null as summit_elevation_m,
+                    photo_url, updated_at
                from public.accommodations where id = $1`,
         [id],
       );
@@ -113,7 +115,9 @@ export class AdminPlacesService {
         type === 'destination'
           ? `update public.destinations
                 set name = $2, description = $3, address = $4,
-                    category = $5, location_type = $6, latitude = $7, longitude = $8
+                    category = $5, location_type = $6, latitude = $7, longitude = $8,
+                    -- Left out of the request: keep the saved one (ticket 182).
+                    summit_elevation_m = case when $9::boolean then $10::integer else summit_elevation_m end
               where id = $1 returning id`
           : `update public.accommodations
                 set name = $2, description = $3, address = $4,
@@ -129,7 +133,9 @@ export class AdminPlacesService {
           changes.location_type,
           changes.latitude,
           changes.longitude,
-          ...(type === 'destination' ? [] : [changes.phone, changes.email]),
+          ...(type === 'destination'
+            ? [changes.summit_elevation_m !== undefined, changes.summit_elevation_m ?? null]
+            : [changes.phone, changes.email]),
         ],
       );
       return rows.length;
@@ -199,8 +205,9 @@ export class AdminPlacesService {
         await runner.query(
           type === 'destination'
             ? `insert into public.destinations
-                 (id, name, description, address, category, location_type, latitude, longitude, photo_url)
-               values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
+                 (id, name, description, address, category, location_type, latitude, longitude, photo_url,
+                  summit_elevation_m)
+               values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
             : `insert into public.accommodations
                  (id, name, description, address, type, location_type, latitude, longitude, photo_url,
                   phone, email)
@@ -215,7 +222,7 @@ export class AdminPlacesService {
             place.latitude,
             place.longitude,
             url,
-            ...(type === 'destination' ? [] : [place.phone, place.email]),
+            ...(type === 'destination' ? [place.summit_elevation_m ?? null] : [place.phone, place.email]),
           ],
         );
         await saveCredits(runner, type, id, credits);

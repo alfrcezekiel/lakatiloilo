@@ -10,7 +10,7 @@ questions so the live site has them too.
 
 **Blocked by:** None
 
-**Status:** checked by the team on localhost (2026-11-28); waiting for the live URL
+**Status:** checked on localhost (2026-11-28) and on the live URL (2026-11-29)
 
 - [x] A migration adds the faqs table (question, answer, topic, position,
       shown or hidden, dates) with Row Level Security on: anyone may read
@@ -26,7 +26,7 @@ questions so the live site has them too.
       other admin screen
 - [x] The screen shows the questions by topic with their labels and the
       "N of 12 shown" counter; it reads well at 375, 768, 1024 and 1440 px
-- [ ] Works on the live URL: the team signs in and sees the 10 starter
+- [x] Works on the live URL: the team signs in and sees the 10 starter
       questions on /admin/faqs
 
 **Progress (2026-11-28):** built and checked on localhost only.
@@ -44,3 +44,16 @@ questions so the live site has them too.
   hosted database only through the Deploy workflow after a push.
 - Built early: the 12-shown rule is already in the database (it belongs
   to the same table); ticket 169 adds the form and the backend message.
+
+**Live URL (2026-11-29):** the team merged staging into main and asked for
+the live URL box to be ticked. Checked read-only on the live site the same
+day: GET https://api.lakatiloilo.com/v1/faqs answers 200 with the shown
+questions only (id, question, answer, topic); the admin FAQ endpoints answer
+401 with no login and with a fake login; the home page and /faqs show
+"Frequently asked questions"; /admin/faqs is "not found" when logged out.
+
+**Team check on the live URL (2026-11-29):** after the merge into main, the
+team confirmed the whole FAQs round works on the live URL and ticked every
+FAQs box in docs/SPEC.md's "Done for the demo" list (the admin actions with
+Undo, the 13th question refused, an Other topic, /faqs, and the live
+updates). The read-only checks in the note above were Claude's own.

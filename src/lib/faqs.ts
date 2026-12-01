@@ -41,11 +41,15 @@ export const characters = (text: string) => [...text].length;
 
 // The same cleaning as the backend: the question is one line; the answer
 // keeps its paragraphs, without spaces at line ends or extra empty lines.
-// Invisible control characters (code review 2026-11-28): a pasted text can
-// carry them, and the database refuses them (a NUL anywhere, any of them
-// in a topic). They are taken out of every box; tabs and line breaks are
-// kept for the steps below.
-const HIDDEN_CHARACTERS = /[\u0000-\u0008\u000e-\u001f\u007f-\u009f]/g;
+// Invisible characters (code review 2026-11-28): a pasted text can carry
+// control characters, which the database refuses (a NUL anywhere, any of
+// them in a topic), and zero-width spaces (U+200B, U+2060; code review
+// 2026-11-29), which would make "Beaches" and a "Beaches" with one look
+// like the same topic but count as two. They are taken out of every box;
+// tabs and line breaks are kept for the steps below. The zero-width
+// joiner (U+200D) stays: it holds combined emoji such as a family
+// together. U+FEFF counts as a space, so the steps below tidy it away.
+const HIDDEN_CHARACTERS = /[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u200b\u2060]/g;
 export const cleanQuestion = (text: string) => text.replace(HIDDEN_CHARACTERS, "").replace(/\s+/g, " ").trim();
 export const cleanAnswer = (text: string) =>
   text

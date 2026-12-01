@@ -1,4 +1,11 @@
-import { getAccommodations, getCategories, getDestinations, getFaqs, getRatings } from "@/lib/api";
+import {
+  getAccommodations,
+  getCategories,
+  getDestinations,
+  getFaqs,
+  getFeatured,
+  getRatings,
+} from "@/lib/api";
 import { HomePage, type HomePlaces } from "@/components/HomePage";
 
 // Ask the backend on every visit, so the page always shows the latest
@@ -9,12 +16,13 @@ export const dynamic = "force-dynamic";
 // the same time. It never fails: if the backend cannot be reached, it
 // answers with empty lists and failed: true, so the page can say so.
 async function loadPlaces(): Promise<HomePlaces> {
-  const [destinations, accommodations, ratings, categories, faqs] = await Promise.allSettled([
+  const [destinations, accommodations, ratings, categories, faqs, featured] = await Promise.allSettled([
     getDestinations(),
     getAccommodations(),
     getRatings(),
     getCategories(),
     getFaqs(),
+    getFeatured(),
   ]);
   return {
     destinations: destinations.status === "fulfilled" ? destinations.value : [],
@@ -27,6 +35,9 @@ async function loadPlaces(): Promise<HomePlaces> {
     categories: categories.status === "fulfilled" ? categories.value : null,
     // The FAQs (ticket 170). Extra too: if they fail, the section is hidden.
     faqs: faqs.status === "fulfilled" ? faqs.value : null,
+    // The featured places (ticket 186). Extra too: if they fail, the cards
+    // are left out.
+    featured: featured.status === "fulfilled" ? featured.value : null,
     failed: destinations.status === "rejected" || accommodations.status === "rejected",
   };
 }

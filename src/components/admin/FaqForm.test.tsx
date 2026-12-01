@@ -158,4 +158,16 @@ describe("FAQ form (ticket 169)", () => {
 
     await waitFor(() => expect(sent).toEqual({ question: "Where can I swim?", answer: "At the beach.", topic: "Beaches", is_shown: false }));
   });
+
+  it("counts the tidied text, as the check does (code review 2026-11-29)", async () => {
+    show([]);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Add a question" }));
+    const form = screen.getByRole("dialog", { name: "Add a question" });
+    await user.type(within(form).getByLabelText("Question"), "Is    it   free?");
+
+    // 16 letters typed, but the saved question is "Is it free?" (11).
+    expect(within(form).getByText("11 of 150 characters")).toBeInTheDocument();
+  });
 });

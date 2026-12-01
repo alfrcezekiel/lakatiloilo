@@ -21,6 +21,8 @@ import {
 import {
   characters,
   checkFaq,
+  cleanAnswer,
+  cleanQuestion,
   draftOf,
   FAQ_TOPIC_NAME,
   OTHER_TOPIC,
@@ -207,9 +209,12 @@ function FaqFormBody({
   // The Topic list: the built-in topics, then every topic typed before
   // (ticket 173), then Other.
   const topics = topicsOf(faqs, true);
-  const otherLength = characters(fields.other_topic.trim());
-  const questionLength = characters(fields.question.trim());
-  const answerLength = characters(fields.answer.trim());
+  // The counts are of the tidied text, as the checks and the backend count
+  // it (code review 2026-11-29: a pasted text with double spaces showed
+  // "153 of 150" and still saved).
+  const otherLength = characters(cleanQuestion(fields.other_topic));
+  const questionLength = characters(cleanQuestion(fields.question));
+  const answerLength = characters(cleanAnswer(fields.answer));
 
   return (
     <form

@@ -6,7 +6,7 @@ a confirmation pop-up and then the dashboard's usual 8-second Undo.
 
 **Blocked by:** 169
 
-**Status:** checked by the team on localhost (2026-11-28); waiting for the live URL
+**Status:** checked on localhost (2026-11-28) and on the live URL (2026-11-29)
 
 - [x] Move up and Move down swap a question with its neighbour in the
       same topic; the first has no Move up and the last no Move down
@@ -16,7 +16,7 @@ a confirmation pop-up and then the dashboard's usual 8-second Undo.
 - [x] Deleted questions do not go to the Trash
 - [x] A logged-out visitor and a non-admin traveler are refused by the
       move and delete endpoints (checked with curl)
-- [ ] Works on the live URL: the team reorders a question, deletes one
+- [x] Works on the live URL: the team reorders a question, deletes one
       and undoes it
 
 **Progress (2026-11-28):** built and checked on localhost only.
@@ -54,3 +54,16 @@ it in "N of 12 shown" (with "1 of them is waiting to be deleted"), the
 form counts it towards the 12, and its topic's Move up / Move down wait
 until the Undo is over, so a move never swaps with a question the screen
 no longer shows.
+
+**Live URL (2026-11-29):** the team merged staging into main and asked for
+the live URL box to be ticked. Checked read-only on the live site the same
+day: GET https://api.lakatiloilo.com/v1/faqs answers 200 with the shown
+questions only (id, question, answer, topic); the admin FAQ endpoints answer
+401 with no login and with a fake login; the home page and /faqs show
+"Frequently asked questions"; /admin/faqs is "not found" when logged out.
+
+**Team check on the live URL (2026-11-29):** after the merge into main, the
+team confirmed the whole FAQs round works on the live URL and ticked every
+FAQs box in docs/SPEC.md's "Done for the demo" list (the admin actions with
+Undo, the 13th question refused, an Other topic, /faqs, and the live
+updates). The read-only checks in the note above were Claude's own.

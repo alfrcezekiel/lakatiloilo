@@ -8,7 +8,7 @@ does for the places.
 
 **Blocked by:** 170, 172
 
-**Status:** checked by the team on localhost (2026-11-28); waiting for the live URL
+**Status:** checked on localhost (2026-11-28) and on the live URL (2026-11-29)
 
 - [x] A change in /admin/faqs reaches an open home page within a few
       seconds, in another tab and on another device
@@ -26,7 +26,7 @@ does for the places.
 - [x] **FAQs page (/faqs):** every shown question grouped under its topic's
       heading, each topic an accordion like the home page's, with a link
       back home; the home FAQs section links to it. It updates live too
-- [ ] Works on the live URL: the team edits a question on a laptop while
+- [x] Works on the live URL: the team edits a question on a laptop while
       the home page is open on a phone, adds a question with a new topic,
       and opens /faqs
 
@@ -97,3 +97,27 @@ checked" lines above were written before the team's check).
 - The database safety checks 08, 12 and 00 list faqs and faq_signals as
   meant to be public (faq_signals on Realtime), so they no longer report
   them as problems; run locally, they report 0 problems.
+
+**Live URL (2026-11-29):** the team merged staging into main and asked for
+the live URL box to be ticked. Checked read-only on the live site the same
+day: GET https://api.lakatiloilo.com/v1/faqs answers 200 with the shown
+questions only (id, question, answer, topic); the admin FAQ endpoints answer
+401 with no login and with a fake login; the home page and /faqs show
+"Frequently asked questions"; /admin/faqs is "not found" when logged out.
+
+**Team check on the live URL (2026-11-29):** after the merge into main, the
+team confirmed the whole FAQs round works on the live URL and ticked every
+FAQs box in docs/SPEC.md's "Done for the demo" list (the admin actions with
+Undo, the 13th question refused, an Other topic, /faqs, and the live
+updates). The read-only checks in the note above were Claude's own.
+
+**Code review (2026-11-29):**
+- A chosen chip whose topic loses its last shown question is forgotten,
+  so when the team shows that topic again a traveler reading All is not
+  switched back to it by itself (and their open question stays open).
+- The /faqs menu keeps following the reader when a live update swaps one
+  topic for another, and goes back to the first topic when the marked one
+  disappears.
+- Zero-width spaces (U+200B, U+2060) are taken out of every box (website
+  and backend), so a pasted "Beaches" joins the "Beaches" already there.
+  The joiner that holds combined emoji together is kept.
