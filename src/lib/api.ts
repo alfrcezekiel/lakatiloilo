@@ -121,6 +121,17 @@ export interface PlaceRating {
 // (GET /v1/ratings, anyone). Places with no reviews are not in the list.
 export const getRatings = async () => (await get<PlaceRating[]>("/v1/ratings")) ?? [];
 
+// A place the home page features (ticket 186). ranked: chosen by travelers'
+// ratings and engagement; false when it fills an empty spot.
+export interface FeaturedPlace {
+  place_type: "destination" | "accommodation";
+  place_id: string;
+  ranked: boolean;
+}
+
+// The featured places, in the order to show them (GET /v1/featured, anyone).
+export const getFeatured = async () => (await get<FeaturedPlace[]>("/v1/featured")) ?? [];
+
 export const getAccommodation = (id: string) =>
   // 400: the id in the address is not a real id (e.g. /accommodations/abc), so
   // there is no such place (evaluation B1, 2026-11-04).

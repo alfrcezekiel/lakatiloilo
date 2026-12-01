@@ -139,6 +139,7 @@ Travelers planning weekend trips around Iloilo Province. No login required for b
    - A white **Explore** button (or Enter) that opens the detail page of the picked place, or of the best match for what was typed. With an empty box it shows a hint instead; with no matches it shows "No matches".
    - Category chips under the bar: All, Mountains, Food, Festivals, Hotels, Condominiums, Walking Areas, Nature & Parks, Heritage Sites. Clicking a chip highlights it, shows it in the search bar's Category field and narrows the suggestions to that category. It does not change the category cards or list sections further down the page, which keep their own behaviour: every section is visible, and clicking a category card scrolls to its section.
    - Two wide glass cards, **Featured** (Dinagyang Festival) and **Trending** (Bucari Little Baguio, a mountain with a real photo), each with photo, badge, name and a "View details →" link to its detail page. Both come from real data, not hard-coded examples.
+   - **Change (2026-12-01, team request): chosen by travelers.** Screens 36 replaces these two cards with up to four, picked by travelers' ratings and engagement, not by name.
    - The navbar keeps the current Lakat Iloilo PNG logo.
 2. Home page (rest) — shows welcome text, navigation bar, About Iloilo section, Features section, category cards (mountains, food, walking, festivals, nature, heritage, hotels, condominiums) with location filter (All/Iloilo City/Iloilo Province), separate list sections for each destination category, and accommodations list. **Change (2026-11-28, team request):** the Mountains & Hiking Spots section shows every mountain and hiking spot (for the chosen location), not only the first 6; the other sections still show up to 6. Clicking a category card scrolls to that category's section; all sections are always visible. The category cards use real photos from Iloilo City and Province. Frontend calls NestJS API to fetch data.
 3. Destination detail page — shows destination name, address, coordinates, photo, and description. Data fetched from NestJS API.
@@ -347,6 +348,18 @@ Travelers planning weekend trips around Iloilo Province. No login required for b
      - **At most 12 shown:** with 12 already shown, showing another is refused: "Only 12 questions can show at once. Hide one first."
      - **Other topics (change 2026-11-28, team request, ticket 173):** the form's Topic list ends with "Other…", which shows a "New topic" box below it (2 to 40 characters). New topics come after the three built-in ones, A to Z, everywhere topics appear; typing an existing topic's name uses that topic.
    - **FAQs page (/faqs, change 2026-11-28, team request, ticket 173):** every shown question under its topic's heading, each topic an accordion like the home page's, with "Back to Home"; the home FAQs section links to it ("See every question by topic"). It updates live like the home page. Redesigned the same day (team request): a header ("Help for travelers", the title, one line, and how many answers and topics); a topic menu with an icon and count for each topic, which on a laptop is a sticky left column marking the topic being read, and on phones a grid of 2 equal columns; each topic as a glass section with its icon, name and count; and a closing card, "Ready to explore Iloilo?", with one centred "Explore destinations" button (change 2026-11-28, team request: no Back to Home in the card; it stays at the top).
+
+36. Featured by travelers round (2026-12-01, team request; tickets from 185): the home page's featured cards are the destinations and accommodations travelers rate and engage with most, worked out from what the app already has. Nothing new about travelers is recorded, and the database does not change.
+   - **How many:** up to 2 destinations and 2 accommodations, ranked separately, destinations first.
+   - **Score = adjusted stars + engagement bonus.**
+     - *Adjusted stars:* (3 × 3.5 + the sum of the place's stars) ÷ (3 + its number of reviews). Every place starts with three pretend reviews of 3.5 stars, so one 5-star review (3.88) does not beat ten reviews averaging 4.6 (4.35).
+     - *Engagement bonus:* 0.05 for each different traveler who reviewed the place, marked one of its reviews Helpful, or replied under one, up to 0.5 (10 travelers). Each traveler counts once per place, however much they do. Helpful on replies does not count.
+   - **Ties:** more different travelers, then more reviews, then name, then id, so the order never jumps.
+   - **Left out:** hidden and trashed reviews with their Helpful marks and replies; hidden, trashed and deleted replies; places in the Trash. A place averaging under 3 stars is never featured.
+   - **Too few reviewed places:** the empty spots go to places with no reviews, those with a photo of their own that is allowed to show first, then by name. If there are still too few, fewer cards show; with none, the section is hidden.
+   - **Recent activity** counts the same as older activity.
+   - **The cards:** same glass card as before: photo, badge, name, rating line and View details →. Badge **Traveler favorite** on a ranked place, **Featured** on one that fills a spot. Accommodations open their own page. One column on a phone, two from 1024 px; four skeleton cards while loading (this replaces the two in Screens 7).
+   - **Updates:** a new, changed, hidden or deleted review re-ranks the cards on an open page, like the ratings. Likes and replies count the next time the page loads. If the ranking cannot be loaded, the cards are left out (a live refresh keeps those on screen) and the rest of the page works as usual.
 
 ## Data
 
@@ -756,6 +769,8 @@ All writes in these rounds run as the logged-in traveler (the asTraveler step), 
 - The Next.js API route layer accepts requests with the same path structure as the backend, forwards only paths starting with v1/ (anything else 404 without calling the backend) and the methods GET, POST, PUT, PATCH, DELETE; forwards only the Authorization, Content-Type, Accept and X-Forwarded-For headers, the body as raw bytes (photo uploads arrive intact; Vercel caps a body at 4.5 MB) and the query string; and returns the backend's status code, body, Content-Type and Cache-Control. A backend that does not answer within 60 seconds (the photo uploads' own limit; code review 2026-11-20) gives 504, a browser that gives up first stops the call, one that cannot be reached 502. Server components call the backend directly at API_URL, not through /api (ticket 152). The backend address is stored in a server-side environment variable (API_URL, not NEXT_PUBLIC_), never exposed to the browser.
 - Content-Security-Policy header is set on the Next.js application (in src/proxy.ts). The policy allows scripts and styles from the site's own domain, images from Supabase Storage and Wikimedia Commons, and connections to Supabase for Realtime updates. The CSP is tested in report-only mode first, then enforced after verification.
 
+- **Featured by travelers round (2026-12-01):** GET /v1/featured — anyone; answers a list of up to 4 { place_type, place_id, ranked }, destinations first, best first; ranked is false for a place filling a spot. No traveler's id or name and no score is in the answer. Read-only; 503 "Could not load featured places right now." Reached as GET /api/v1/featured through the proxy.
+
 ## Architecture
 
 **Frontend (Next.js):**
@@ -1026,7 +1041,15 @@ FAQs round: reading the FAQs needs no login. Adding, editing, ordering, hiding a
 - [ ] /faqs shows every shown question under its topic; the topic menu stays in place on a laptop and marks the topic being read; it follows the team's changes without a reload (ticket 173)
 - [ ] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
 
+**Featured by travelers round (2026-12-01), on the live URL:**
+- [ ] The featured cards show up to 2 destinations and 2 accommodations, in the order of the ranking in Screens 36
+- [ ] One 5-star review does not put a place above one with many good reviews
+- [ ] Hiding a review in /admin, or sending it to the Trash, removes its effect on the cards; a place in the Trash is never featured
+- [ ] Reviewed places show "Traveler favorite" and places filling a spot show "Featured"; every card opens its own place page
+- [ ] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
+
 ## Out of scope
+- Featured by travelers round: counting page views, clicks or favorites, recent activity counting more, choosing featured places by hand in /admin, and ranking by traveler type (parked in docs/LATER.md)
 - FAQs round: a search box inside the FAQs, "Was this helpful?" votes, a "Still have questions? Contact us" form, FAQs on the place pages, deleted questions going to the Trash, translations, and dragging to reorder (parked in docs/LATER.md)
 - Reviews & media round: videos on the traveler profile page, captions or subtitles for videos, more than one video per review, shrinking or converting videos, converting photos saved before this round to WebP, storing photos bigger than 2 MB (bigger ones are made smaller in the browser instead, change 2026-11-22), removing a video uploaded for a review that was never saved, and remembering the chosen sort between visits (parked in docs/LATER.md)
 - Admin extras round: travelers' own deletes going to the Trash (it is for admin deletes only), restoring a single Helpful like or notifications, uploading a new photo just for a category card, reordering photos by dragging (arrow buttons instead), more than 6 photos per place, and a scheduled job to empty the Trash

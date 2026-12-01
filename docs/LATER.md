@@ -314,3 +314,11 @@ Parked when the FAQs round was written, to keep it to one round:
 - Deleted questions going to the Trash (they get the 8-second Undo only)
 - Translations (Hiligaynon, Filipino)
 - Dragging questions to reorder them in /admin (Move up and Move down instead)
+
+### From the featured by travelers round (2026-12-01)
+Parked when the round was written, to keep it small:
+- Counting page views, clicks or favorites (this would record something new
+  about travelers, so the team must agree first)
+- Recent activity counting more
+- Choosing a featured place by hand in /admin
+- Ranking by traveler type (local, domestic, foreign)

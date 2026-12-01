@@ -1,6 +1,13 @@
 "use client";
 
-import type { Accommodation, Destination, Faq, PlaceCategory, PlaceRating } from "@/lib/api";
+import type {
+  Accommodation,
+  Destination,
+  Faq,
+  FeaturedPlace,
+  PlaceCategory,
+  PlaceRating,
+} from "@/lib/api";
 import { ratingKey, type RatingsByPlace } from "@/components/CardRating";
 import { useState, useEffect, useMemo, useRef, startTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -42,6 +49,8 @@ export type HomePlaces = {
   categories: PlaceCategory[] | null;
   // The shown FAQs (GET /v1/faqs, ticket 170); null if it failed.
   faqs: Faq[] | null;
+  // The featured places (GET /v1/featured, ticket 186); null if it failed.
+  featured: FeaturedPlace[] | null;
   failed: boolean;
 };
 
@@ -87,6 +96,8 @@ export function HomePage({ places }: { places: Promise<HomePlaces> }) {
   const [categories, setCategories] = useState<PlaceCategory[]>([]);
   // The shown FAQs (ticket 170); empty until they arrive.
   const [faqs, setFaqs] = useState<Faq[]>([]);
+  // The places travelers rate and engage with most (ticket 186).
+  const [featured, setFeatured] = useState<FeaturedPlace[]>([]);
 
   // Live updates (ticket 90): when a destination, accommodation or review
   // changes anywhere, Supabase Realtime rings and the page asks the Next.js
@@ -129,6 +140,8 @@ export function HomePage({ places }: { places: Promise<HomePlaces> }) {
         if (result.categories) setCategories(result.categories);
         // FAQs that fail on a live refresh keep the ones on screen.
         if (result.faqs) setFaqs(result.faqs);
+        // A ranking that fails on a live refresh keeps the cards on screen.
+        if (result.featured) setFeatured(result.featured);
         setLoadError(result.failed);
         setLoading(false);
       });
@@ -239,7 +252,13 @@ export function HomePage({ places }: { places: Promise<HomePlaces> }) {
                 renamed={renamed}
               />
             </Reveal>
-            <FeaturedCards destinations={destinations} ratings={ratings} loading={loading} />
+            <FeaturedCards
+              featured={featured}
+              destinations={destinations}
+              accommodations={accommodations}
+              ratings={ratings}
+              loading={loading}
+            />
           </div>
         </HeroSection>
       </section>

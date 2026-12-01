@@ -22,7 +22,7 @@ photo is the **Photo credits and copyright** box:
 - **"All rights reserved" needs "Permission from the owner".** Ask the owner
   first; the dashboard and the database refuse it otherwise.
 - **"Not checked yet" hides the photo from travelers.** Until the status is
-  anything else, the home page cards, Featured and Trending and the place
+  anything else, the home page cards, the featured cards and the place
   page show the Lakat Iloilo splash art instead, and no credit line. The
   photo stays uploaded, so choosing an allowed status shows it at once.
 - A place with no credits, or "Not checked yet", shows **Credit missing** on

@@ -69,6 +69,7 @@ describe('Public reads, headers and CORS (API)', () => {
       '/v1/destinations',
       '/v1/accommodations',
       '/v1/ratings',
+      '/v1/featured',
       '/v1/categories',
       '/v1/faqs',
       '/v1/destinations/near?lat=10.72&lng=122.56&radius_km=5',
