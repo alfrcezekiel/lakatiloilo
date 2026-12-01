@@ -19,7 +19,8 @@ import { V2Module } from './v2/v2.module';
       ignoreEnvFile: hostProvidesEnv(),
       validate: validateEnv,
     }),
-    // A global limit per caller. It is generous because website traffic
+    // A limit per caller (IP address) and route, 1,000 a minute unless the host
+    // sets another (team decision 2026-12-01). It is generous because website traffic
     // reaches the backend through a few shared Vercel server addresses, so
     // many travelers can count as one caller.
     ThrottlerModule.forRootAsync({
