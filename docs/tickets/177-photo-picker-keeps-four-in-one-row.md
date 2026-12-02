@@ -8,7 +8,7 @@ of wrapping onto a second line.
 
 **Blocked by:** None
 
-**Status:** checked by the team on localhost (2026-11-30); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] On a laptop the picker looks as in the screenshot
 - [x] On a 375 px phone four photos and their Remove buttons sit in one
@@ -16,7 +16,7 @@ of wrapping onto a second line.
 - [x] Remove, Add more photos and the "4 of 4" line work as before, with
       the mouse and the keyboard
 - [x] Nothing scrolls sideways at 320, 375, 768, 1024 and 1440 px
-- [ ] Works on the live URL: the team adds four photos to a review on a
+- [x] Works on the live URL: the team adds four photos to a review on a
       phone
 
 **Progress (2026-11-29):** built and checked on localhost; the team

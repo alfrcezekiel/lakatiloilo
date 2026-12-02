@@ -8,7 +8,7 @@ offers the new "Museum" icon, and the place form's Category list on
 
 **Blocked by:** 174
 
-**Status:** checked by the team on localhost (2026-11-29); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] /admin/categories shows Cultural Sites & Museums with how many
       places use it; it can be renamed and given another icon or card
@@ -23,7 +23,7 @@ offers the new "Museum" icon, and the place form's Category list on
       "museums" finds the cultural places (change 2026-11-29)
 - [x] An admin adds a cultural site, and the home page shows it in the
       new section within a few seconds, without a reload
-- [ ] Works on the live URL: the team adds at least 3 real cultural sites
+- [x] Works on the live URL: the team adds at least 3 real cultural sites
       or museums, each with its photo and credits
 
 **Progress (2026-11-29):** built and checked on localhost; the team

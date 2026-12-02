@@ -1108,35 +1108,38 @@ Cultural sites & museums round: browsing cultural sites needs no login. Adding o
 - [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
 
 **Cultural sites & museums round (2026-11-29), on the live URL:**
-- [ ] The Cultural Sites & Museums chip, card and list section show at least 3 real cultural sites or museums, added by the team in /admin with their photo credits
-- [ ] The chip narrows the Where to? suggestions, and the All / Iloilo City / Iloilo Province filter works for the new section
-- [ ] An admin adds a cultural site in /admin/places, and the home page shows it within a few seconds, without a reload
-- [ ] Review photos show as equal filled squares in one row on a laptop and on a 375 px phone, and tapping one opens the whole photo
-- [ ] The review form's photo picker keeps four photos in one row on a 375 px phone
-- [ ] Destination and accommodation pages show the 463 px tall cover with the name under it, and tapping the cover opens the whole photo
-- [ ] A place photo added in /admin is saved as 16:9
-- [ ] The aerial photo is behind the home hero, the log-in pages and /admin, and /credits names its photographer
-- [ ] Refreshing a page does not make the navbar blink, logged in or out
-- [ ] On an iPhone, /login has no gap at the bottom and the copyright line is above Safari's bar
-- [ ] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
+*Confirmed by the team on the staging live URL, 2026-12-02; production release pending.*
+- [x] The Cultural Sites & Museums chip, card and list section show at least 3 real cultural sites or museums, added by the team in /admin with their photo credits
+- [x] The chip narrows the Where to? suggestions, and the All / Iloilo City / Iloilo Province filter works for the new section
+- [x] An admin adds a cultural site in /admin/places, and the home page shows it within a few seconds, without a reload
+- [x] Review photos show as equal filled squares in one row on a laptop and on a 375 px phone, and tapping one opens the whole photo
+- [x] The review form's photo picker keeps four photos in one row on a 375 px phone
+- [x] Destination and accommodation pages show the 463 px tall cover with the name under it, and tapping the cover opens the whole photo
+- [x] A place photo added in /admin is saved as 16:9
+- [x] The aerial photo is behind the home hero, the log-in pages and /admin, and /credits names its photographer
+- [x] Refreshing a page does not make the navbar blink, logged in or out
+- [x] On an iPhone, /login has no gap at the bottom and the copyright line is above Safari's bar
+- [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
 
 **3D maps round (2026-11-30), on the live URL:**
-- [ ] A hotel or city place opens on the tilted 3D city view, and its 3D models load on the live URL with no Content-Security-Policy error in the console
-- [ ] A mountain opens on the tilted 3D satellite view; turn, tilt, Reset view and 2D / 3D work
-- [ ] An admin enters a summit elevation in /admin, and the mountain's page shows it; a mountain without one shows no summit line
-- [ ] The approximate height follows the mouse on a laptop and a tap on a phone
-- [ ] The map's lighting matches the sky in Iloilo when the team opens it; the tests for dawn, day, dusk and night pass
-- [ ] Route, traffic, the popup and Enlarge still work in both views, and the lines are readable at night
-- [ ] On a real phone, one finger scrolls the page past the map, and tilting works in the page and enlarged
-- [ ] With reduced motion on, the camera does not move by itself; without WebGL, the address card shows
-- [ ] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
+*Confirmed by the team on the staging live URL, 2026-12-02; production release pending.*
+- [x] A hotel or city place opens on the tilted 3D city view, and its 3D models load on the live URL with no Content-Security-Policy error in the console
+- [x] A mountain opens on the tilted 3D satellite view; turn, tilt, Reset view and 2D / 3D work
+- [x] An admin enters a summit elevation in /admin, and the mountain's page shows it; a mountain without one shows no summit line
+- [x] The approximate height follows the mouse on a laptop and a tap on a phone
+- [x] The map's lighting matches the sky in Iloilo when the team opens it; the tests for dawn, day, dusk and night pass
+- [x] Route, traffic, the popup and Enlarge still work in both views, and the lines are readable at night
+- [x] On a real phone, one finger scrolls the page past the map, and tilting works in the page and enlarged
+- [x] With reduced motion on, the camera does not move by itself; without WebGL, the address card shows
+- [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
 
 **Featured by travelers round (2026-12-01), on the live URL:**
-- [ ] The featured cards show up to 2 destinations and 2 accommodations, in the order of the ranking in Screens 36
-- [ ] One 5-star review does not put a place above one with many good reviews
-- [ ] Hiding a review in /admin, or sending it to the Trash, removes its effect on the cards; a place in the Trash is never featured
-- [ ] Reviewed places show "Traveler favorite" and places filling a spot show "Featured"; every card opens its own place page
-- [ ] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
+*Confirmed by the team on the staging live URL, 2026-12-02; production release pending.*
+- [x] The featured cards show up to 2 destinations and 2 accommodations, in the order of the ranking in Screens 36
+- [x] One 5-star review does not put a place above one with many good reviews
+- [x] Hiding a review in /admin, or sending it to the Trash, removes its effect on the cards; a place in the Trash is never featured
+- [x] Reviewed places show "Traveler favorite" and places filling a spot show "Featured"; every card opens its own place page
+- [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px
 
 ## Out of scope
 - Featured by travelers round: counting page views, clicks or favorites, recent activity counting more, choosing featured places by hand in /admin, and ranking by traveler type (parked in docs/LATER.md)
