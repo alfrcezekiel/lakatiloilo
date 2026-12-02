@@ -395,7 +395,7 @@ Travelers planning weekend trips around Iloilo Province. No login required for b
    - **How many:** up to 2 destinations and 2 accommodations, ranked separately, destinations first.
    - **Score = adjusted stars + engagement bonus.**
      - *Adjusted stars:* (3 × 3.5 + the sum of the place's stars) ÷ (3 + its number of reviews). Every place starts with three pretend reviews of 3.5 stars, so one 5-star review (3.88) does not beat ten reviews averaging 4.6 (4.35).
-     - *Engagement bonus:* 0.05 for each different traveler who reviewed the place, marked one of its reviews Helpful, or replied under one, up to 0.5 (10 travelers). Each traveler counts once per place, however much they do. Helpful on replies does not count.
+     - *Engagement bonus:* 0.05 for each different traveler who reviewed the place, marked one of its reviews Helpful, or replied under one, up to 1 star (20 travelers). **Change (2026-12-02, team request; ticket 188):** the limit was 0.5 (10 travelers); doubling it lets popularity outweigh a small difference in stars, but not a poor rating. Each traveler counts once per place, however much they do. Helpful on replies does not count.
    - **Ties:** more different travelers, then more reviews, then name, then id, so the order never jumps.
    - **Left out:** hidden and trashed reviews with their Helpful marks and replies; hidden, trashed and deleted replies; places in the Trash. A place averaging under 3 stars is never featured.
    - **Too few reviewed places:** the empty spots go to places with no reviews, those with a photo of their own that is allowed to show first, then by name. If there are still too few, fewer cards show; with none, the section is hidden.

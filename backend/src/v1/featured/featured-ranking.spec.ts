@@ -24,11 +24,19 @@ describe('the score', () => {
     expect(ids([reviewed('one', 1, 5), reviewed('ten', 10, 46)])).toEqual(['ten', 'one']);
   });
 
-  it('adds 0.05 per traveler and stops at 10', () => {
+  it('adds 0.05 per traveler and stops at 20 (ticket 188)', () => {
     const base = scoreOf(reviewed('a', 1, 5, 0));
     expect(scoreOf(reviewed('a', 1, 5, 1)) - base).toBeCloseTo(0.05, 5);
     expect(scoreOf(reviewed('a', 1, 5, 10)) - base).toBeCloseTo(0.5, 5);
-    expect(scoreOf(reviewed('a', 1, 5, 500))).toBe(scoreOf(reviewed('a', 1, 5, 10)));
+    expect(scoreOf(reviewed('a', 1, 5, 20)) - base).toBeCloseTo(1, 5);
+    expect(scoreOf(reviewed('a', 1, 5, 500))).toBe(scoreOf(reviewed('a', 1, 5, 20)));
+  });
+
+  it('lets popularity outweigh a small difference in stars, not a poor rating (ticket 188)', () => {
+    const loved = reviewed('loved', 10, 48, 10); // 4.8 stars, 10 travelers
+    const busy = reviewed('busy', 25, 105, 40); // 4.2 stars, 40 travelers
+    const veryBusy = reviewed('very busy', 60, 216, 100); // 3.6 stars, 100 travelers
+    expect(featuredOf([loved, veryBusy, busy]).map(({ id }) => id)).toEqual(['busy', 'loved']);
   });
 
   it('lets engagement decide between equal stars', () => {
@@ -38,7 +46,7 @@ describe('the score', () => {
 
 describe('ties', () => {
   it('go to more travelers, even past the bonus limit', () => {
-    expect(ids([reviewed('a', 12, 54, 12), reviewed('b', 12, 54, 20)])).toEqual(['b', 'a']);
+    expect(ids([reviewed('a', 25, 110, 25), reviewed('b', 25, 110, 30)])).toEqual(['b', 'a']);
   });
 
   it('then to more reviews', () => {
