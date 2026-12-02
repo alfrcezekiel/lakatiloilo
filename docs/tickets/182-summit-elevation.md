@@ -5,7 +5,7 @@
 
 **Blocked by:** 179
 
-**Status:** checked by the team on localhost (2026-11-30); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] The database has the new optional elevation: whole numbers from 1 to
       3000 or empty, tested with a local reset; seed mountains have samples
@@ -21,7 +21,7 @@
 - [x] An open page follows a change from /admin within a few seconds
 - [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px, and
       every button of ours is at least 44 px
-- [ ] Works on the live URL: the team enters a real, checked elevation
+- [x] Works on the live URL: the team enters a real, checked elevation
 
 **Notes:** the team finds the real figures; none are made up.
 

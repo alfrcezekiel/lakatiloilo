@@ -6,7 +6,7 @@ move around the place.
 
 **Blocked by:** 178
 
-**Status:** checked by the team on localhost (2026-11-30); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] A mountain and a nature park open on satellite with 3D terrain, height
       exaggerated 1.5 times (a setting in the code), tilted about 70
@@ -19,7 +19,7 @@ move around the place.
 - [x] The popup, route, traffic and Enlarge work on this view too
 - [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px, and
       every button of ours is at least 44 px
-- [ ] Works on the live URL: the team opens a real mountain
+- [x] Works on the live URL: the team opens a real mountain
 
 **Progress (2026-11-30):** built on the same map; nothing committed.
 The team confirmed every box but the live URL (2026-11-30; in Brave, with

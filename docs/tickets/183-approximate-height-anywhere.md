@@ -5,7 +5,7 @@ height of the point under the mouse or the last tap.
 
 **Blocked by:** 180, 182
 
-**Status:** checked by the team on localhost (2026-11-30); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] "About 560 m here (approximate)" follows the mouse, about ten times a
       second at most, and a tap on a phone
@@ -20,7 +20,7 @@ height of the point under the mouse or the last tap.
 - [x] The chip does not cover the controls or the route panel
 - [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px, and
       every button of ours is at least 44 px
-- [ ] Works on the live URL: the team tries a laptop and a phone
+- [x] Works on the live URL: the team tries a laptop and a phone
 
 **Notes:** first to move to LATER if the session runs short.
 

@@ -4,13 +4,13 @@
 
 **Blocked by:** 185, 186
 
-**Status:** checked on localhost (2026-12-01); waiting for the README picture and the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] Lint, typecheck, all tests and the build pass
 - [x] The local Playwright home page flows and accessibility checks pass
 - [x] The spec, README and USER-TEST.md do not describe the old cards
 - [x] The team checks the cards on localhost
-- [ ] Works on the live URL: every line of the spec's checklist for this round
+- [x] Works on the live URL: every line of the spec's checklist for this round
       is confirmed by the team
 
 **Notes:** tests run on localhost only. The team's local data is not changed

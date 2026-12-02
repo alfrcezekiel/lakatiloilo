@@ -9,7 +9,7 @@ photo still opens the whole, untrimmed photo in the viewer.
 
 **Blocked by:** None
 
-**Status:** checked by the team on localhost (2026-11-29); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] Each square is about 112 px on a laptop; on a 375 px phone all four
       photos still fit in one row by shrinking
@@ -20,7 +20,7 @@ photo still opens the whole, untrimmed photo in the viewer.
 - [x] The same row shows under reviews on place pages, on traveler
       profiles and on the admin Reports and Reviews screens
 - [x] Nothing scrolls sideways at 320, 375, 768, 1024 and 1440 px
-- [ ] Works on the live URL: the team checks a review with four photos on
+- [x] Works on the live URL: the team checks a review with four photos on
       a laptop and on a phone
 
 **Progress (2026-11-29):** built and checked on localhost; the team

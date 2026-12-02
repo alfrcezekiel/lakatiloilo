@@ -6,7 +6,7 @@ between flat and 3D.
 
 **Blocked by:** 179
 
-**Status:** checked by the team on localhost (2026-11-30); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] The compass shows the direction and never tilts; the map tilts up to
       85 degrees
@@ -24,7 +24,7 @@ between flat and 3D.
 - [x] The controls do not cover each other, or the route panel, at 320 px
 - [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px, and
       every button of ours is at least 44 px
-- [ ] Works on the live URL: the team tries it on a real phone
+- [x] Works on the live URL: the team tries it on a real phone
 
 **Progress (2026-11-30):** built on the same map; nothing committed.
 The team confirmed every box but the live URL (2026-11-30).

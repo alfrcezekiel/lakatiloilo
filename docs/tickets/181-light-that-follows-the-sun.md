@@ -5,7 +5,7 @@ dusk or night, following the sun without a reload.
 
 **Blocked by:** 178
 
-**Status:** checked by the team on localhost (2026-11-30); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] Tests with fixed dates and times for Iloilo City cover dawn, day, dusk
       and night, each change between them, and midnight to 8 a.m. in Manila
@@ -17,7 +17,7 @@ dusk or night, following the sun without a reload.
 - [x] A fixed lighting can be set in the code; automatic is the default
 - [x] In development a small switch previews the four; a production build
       does not show it
-- [ ] Works on the live URL: the lighting matches the sky when the team opens
+- [x] Works on the live URL: the lighting matches the sky when the team opens
       it
 
 **Notes:** `suncalc` (free, agreed 2026-11-30) is the only new package.

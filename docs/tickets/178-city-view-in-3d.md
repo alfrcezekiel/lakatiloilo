@@ -9,7 +9,7 @@ Parks keep today's view until ticket 179.
 
 **Blocked by:** None
 
-**Status:** checked by the team on localhost (2026-11-30); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] First, on a production build (not the dev server): the 3D models load
       with no Content-Security-Policy error. 'wasm-unsafe-eval' is added
@@ -28,7 +28,7 @@ Parks keep today's view until ticket 179.
 - [x] The map still loads only once the page has loaded and it is on screen
 - [x] Nothing scrolls sideways at 320, 375, 425, 768, 1024 and 1440 px, and
       every button of ours is at least 44 px
-- [ ] Works on the live URL: the team opens a hotel on a laptop and a phone
+- [x] Works on the live URL: the team opens a hotel on a laptop and a phone
 
 **Notes:** the existing map is extended, not replaced (team decision,
 2026-11-30). The token in Vercel must be able to load the new styles; only

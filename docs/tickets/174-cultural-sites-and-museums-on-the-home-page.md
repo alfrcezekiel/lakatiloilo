@@ -10,7 +10,7 @@ without anyone typing it in.
 
 **Blocked by:** None
 
-**Status:** checked by the team on localhost (2026-11-29); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 - [x] A new migration adds the category (id "cultural", name "Cultural
       Sites & Museums", for destinations, icon "museum") and allows
@@ -34,7 +34,7 @@ without anyone typing it in.
 - [x] Built in on the home page (change 2026-11-29): the chip, card and
       section come from the built-in list, once each; with no places the
       card still shows ("0 places", splash art) and the section is hidden
-- [ ] Works on the live URL: the chip shows, and the card and section
+- [x] Works on the live URL: the chip shows, and the card and section
       appear once the team adds places (ticket 175)
 
 **Progress (2026-11-29):** built and checked on localhost; the team

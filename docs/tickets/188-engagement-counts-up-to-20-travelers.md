@@ -6,7 +6,7 @@ instead of 10. What counts as engagement does not change.
 
 **Blocked by:** none (185–187 are on staging)
 
-**Status:** checked by the team (2026-12-02); waiting for the live URL
+**Status:** confirmed by the team on the staging live URL (2026-12-02); waiting for the production release
 
 **Team decision (2026-12-02):** a higher limit so that popularity matters
 more. Of 20, 40 and 100 travelers, the team chose 20: a busy place with good
@@ -20,7 +20,7 @@ and replies, each traveler once per place.
 - [x] Everything else in Screens 36 is unchanged, and its tests still pass
 - [x] The spec says the new limit, with a dated change note
 - [x] Lint, typecheck and all tests pass
-- [ ] Works on the live URL
+- [x] Works on the live URL
 
 **Progress (2026-12-02):** built; nothing committed.
 - Changed: `featured-ranking.ts` (the limit) and its tests; the spec's
