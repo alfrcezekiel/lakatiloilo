@@ -73,6 +73,25 @@ describe("FaqsPage (ticket 173)", () => {
     expect(screen.getByRole("region", { name: /Where can I swim/ })).toHaveTextContent("At the beach.");
   });
 
+  it("keeps following the reader after a live update swaps a topic, and falls back to the first (code review 2026-11-29)", () => {
+    const { rerender } = render(<FaqsPage faqs={FAQS} failed={false} />);
+    act(() => bringIntoView(screen.getByRole("region", { name: "Beaches" })));
+
+    // The team hides Beaches' only question and shows one in a new topic:
+    // still 3 topics, but a different list.
+    const swapped = [...FAQS.filter((f) => f.topic !== "Beaches"), { id: "e", question: "When are the festivals?", answer: "All year.", topic: "Festivals" }];
+    rerender(<FaqsPage faqs={swapped} failed={false} />);
+    act(() => bringIntoView(screen.getByRole("region", { name: "Festivals" })));
+
+    const marks = () =>
+      within(screen.getByRole("navigation", { name: "Topics" })).getAllByRole("link").map((l) => l.getAttribute("aria-current"));
+    expect(marks()).toEqual([null, null, "true"]);
+
+    // The marked topic disappears: the mark goes back to the first topic.
+    rerender(<FaqsPage faqs={swapped.filter((f) => f.topic !== "Festivals")} failed={false} />);
+    expect(marks()).toEqual(["true", null]);
+  });
+
   it("listens to the FAQs doorbell only, so it updates live", () => {
     render(<FaqsPage faqs={FAQS} failed={false} />);
     expect(vi.mocked(useTableChanges)).toHaveBeenCalledWith(["faq_signals"], expect.any(Function));

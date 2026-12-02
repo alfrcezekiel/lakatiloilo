@@ -1,57 +1,60 @@
 "use client";
 
-import { Maximize2, Minimize2, Navigation, Route, TrafficCone, X } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapboxMap, Marker } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { pillButton } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { MapAddressCard } from "@/components/MapAddressCard";
+import { MapButtons } from "@/components/MapButtons";
+import { MapCentreCross, MapElevation } from "@/components/MapElevation";
+import { MapRoutePanel } from "@/components/MapRoutePanel";
+import { drawTrafficLines, removeTrafficLines } from "@/components/place-map-layers";
 import {
+  BUTTONS_WIDTH,
+  DEM_SOURCE,
+  DEM_URL,
+  EXAGGERATION,
   FIRST_STYLE,
+  FLAT_PITCH,
+  INTRO_MS,
+  introCamera,
+  isNarrow,
+  mapPanel,
+  MAX_PITCH,
+  openingCamera,
   pinElement,
   popupContent,
-  ROUTE_LAYERS,
-  ROUTE_SOURCE,
+  popupWidth,
+  START_LIMIT_MS,
   STYLE_LABELS,
   STYLES,
   supportsWebGL,
-  TRAFFIC_LAYER,
-  TRAFFIC_SOURCE,
-  ZOOM,
-  type RouteState,
+  type MapMode,
   type StyleId,
 } from "@/components/place-map-parts";
+import { useEnlargedMap } from "@/components/use-enlarged-map";
+import { useMapHeight } from "@/components/use-map-height";
+import { useMapRoute } from "@/components/use-map-route";
+import { Skeleton } from "@/components/ui/skeleton";
+import { pillButton } from "@/components/ui/button";
 import { env, maybe } from "@/env";
-import {
-  ARRIVED_METERS,
-  googleDirectionsUrl,
-  mapboxDirectionsRequest,
-  distanceMeters,
-  firstRoute,
-  formatDistance,
-  formatDuration,
-  locationMessage,
-  NO_LOCATION_SUPPORT,
-  NO_ROUTE,
-  PROFILE_LABEL,
-  ROUTE_FAILED,
-  shouldReroute,
-  TRAFFIC_COLORS,
-  TRAFFIC_LABELS,
-  type DirectionsRoute,
-  type LngLat,
-  type RouteProfile,
-} from "@/lib/map-route";
+import { LIGHT_PRESETS, type LightPreset } from "@/lib/light-preset";
+import { googleDirectionsUrl, TRAFFIC_COLORS, TRAFFIC_LABELS } from "@/lib/map-route";
+import { useLightPreset } from "@/lib/use-light-preset";
+import { cn } from "@/lib/utils";
 
 // The interactive map on the destination and accommodation pages (glass
 // detail pages round, 2026-11-22; replaces "maps are out of scope for the
 // MVP"). Mapbox GL, loaded only in the browser and only once the map is
 // close to the screen, so the page's first load stays as light as before.
 //
-// Three map layers (team request 2026-11-22): Satellite (the real photo
-// from above), Satellite Streets (the photo with road and place names, the
-// one shown first, so the traveler sees the real place) and Streets. The
-// old Dark style showed only dark shapes, not the place itself.
+// Two views (3D maps round, ticket 178; the team chose to extend this map
+// rather than add a new one). "city": Mapbox Standard, tilted, with its own
+// 3D buildings, first on Streets. "terrain" (Mountains and Nature & Parks,
+// ticket 179): the satellite photo over real 3D terrain, first on Satellite.
+// It opens with one short camera move around the place, then the popup; a
+// press on the map stops the move, and reduced motion skips it. Both views
+// have the two layers Satellite and Streets, and both keep their terrain.
 //
 // The popup on the main pin opens without taking the keyboard focus
 // (focusAfterOpen: false). Mapbox moves the focus into a popup when it
@@ -65,40 +68,61 @@ import {
 // the page asked too often; street tiles from the same token work. Waiting
 // does not reset it; only the Mapbox account owner can (account page:
 // statistics and billing, or Mapbox support). Until then, the first refused
-// satellite tile switches the map to Streets, hides the two satellite
+// satellite tile switches the map to Streets, hides the layer
 // buttons and says why, and no page asks for satellite tiles again during
 // this visit (satelliteRefused), so the browser stops sending requests that
 // can only fail. When the account allows satellite again, it comes back on
 // its own after a reload.
 //
-// Live route (ticket 159, after the one-time route preview of 2026-11-22):
-// "Route from my location" asks the browser for the traveler's position
-// only when pressed, then keeps following it (watchPosition) while the
-// route is on. Each position moves the blue "You" pin; once the traveler
-// has moved about 40 m, and at most every 15 seconds (shouldReroute in
-// src/lib/map-route.ts), Mapbox Directions is asked again for the road
-// from there to the place, and the line, time and distance update. Within
-// about 50 m of the place it says "You've arrived" and stops. ✕, leaving
-// the page, or the map being rebuilt stop it too (clearWatch). The
-// position goes to Mapbox only: never to our backend, never saved. The
-// place's position is its latitude and longitude from the destinations or
-// accommodations table (passed in by the page).
+// Its parts, each with its own notes (split in the code review of
+// 2026-11-30): the live route (use-map-route.ts, MapRoutePanel.tsx), the
+// approximate height (use-map-height.ts, MapElevation.tsx), enlarging
+// (use-enlarged-map.ts), the round buttons (MapButtons.tsx) and the traffic
+// and route lines (place-map-layers.ts). This file makes the map, its
+// camera, layers, lighting and pin, and puts them together.
 //
-// Live traffic (ticket 159): the Traffic button adds Mapbox's live
-// congestion lines (mapbox-traffic-v1), coloured green / amber / orange /
-// red. Traffic and the route are style layers, so both are drawn again
-// after every layer switch ("style.load"), the route on top.
+// Flat hills (team report 2026-11-30, Brave): Mapbox reads the terrain's
+// heights from image pixels. A browser's fingerprinting protection (Brave
+// by default, Firefox and others when set) changes those pixels a little,
+// so Mapbox turns the terrain off: setTerrain does nothing and getTerrain
+// answers null. Nothing here can or should get around a traveler's privacy
+// setting; the terrain view says why it is flat, under the map.
 //
-// Enlarge (ticket 160): on tablets and phones (below 1024 px) the map can
-// fill the whole screen. It is the same map element, made "fixed" over the
-// page, so the route, traffic and layer carry over. In the page a phone
-// needs two fingers to move the map (one finger scrolls the page); enlarged,
-// one finger moves it (setCooperativeGestures). It acts like a dialog: the
-// page behind stops scrolling, Tab stays inside, Escape or the button
-// closes it, and the focus returns to where it was.
+// Tilt, turn, Reset view, 3D (ticket 180): the compass turns with the map
+// but never tilts (team request 2026-11-30). Reset view returns to the
+// opening camera, in 3D. The 3D button off means flat: terrain off and
+// looking straight down, kept across layer switches. The button also
+// follows the view (team request 2026-11-30): tilting a flat map (Ctrl or
+// right-button drag, or fingers) turns 3D on, and a map that ends up looking
+// straight down, by hand or to show a route, turns it off. In the page a
+// phone needs two fingers to move the map and three to tilt it; enlarged,
+// one moves it and two tilt it (Mapbox's own rules for
+// cooperativeGestures).
 //
-// Pin colours (ticket 159): the place is dark teal green, the traveler
-// blue.
+// Lighting (ticket 181): dawn, day, dusk or night, like the sky over the
+// place now (src/lib/light-preset.ts). Set with every style, so a layer
+// switch keeps it, and changed only when it differs. The route and traffic
+// lines have their own light ("line-emissive-strength"), so night does not
+// dim them. `npm run dev` adds a small switch under the map to preview the
+// four; a production build has no such code.
+//
+// The elevation chip sits above the layer buttons; on a phone under the map,
+// where it cannot cover the pin, until the map is enlarged.
+//
+// A map that cannot start (code review 2026-11-30): the skeleton used to say
+// "Loading the map…" for good when Mapbox was down. Now, START_LIMIT_MS
+// after it began without a style, the address card shows instead. A style
+// that did arrive but whose tiles are slow: the skeleton goes, so the
+// traveler sees what there is. A hidden tab is given more time: browsers
+// pause drawing there.
+//
+// Functions below that Mapbox or an effect keeps from an earlier render must
+// read the changing things (the place, the layer, 2D or 3D, the lighting)
+// from refs, never straight from a prop or state: that is what makes the
+// "exhaustive-deps" exceptions safe. Reading a prop or state there would
+// quietly use an old value.
+//
+// Pin colours: the place is coral (ticket 178), the traveler blue.
 //
 // "net::ERR_BLOCKED_BY_CLIENT" on events.mapbox.com in the console is an ad
 // blocker stopping Mapbox's usage counter. The map does not need it.
@@ -107,8 +131,9 @@ import {
 // switching layers never needs them added again, and
 // they stay clear of the setSprite diffing quirk. Popups are built with
 // textContent, never HTML, because place names come from the dashboard.
-// Without NEXT_PUBLIC_MAPBOX_TOKEN, or without WebGL, the page shows a
-// small glass card with the address and Get directions instead.
+// Without NEXT_PUBLIC_MAPBOX_TOKEN, without WebGL, or when the map cannot
+// start, the page shows a small glass card with the address and Get
+// directions instead.
 
 type Tone = "destination" | "accommodation";
 // "Nearby places" pins and filters were removed in the code review of
@@ -116,50 +141,67 @@ type Tone = "destination" | "accommodation";
 // places" using the /near endpoints, docs/LATER.md). Add them back with
 // that ticket.
 
+// diff: false loads the new style whole instead of patching the old one
+// (the setSprite diffing quirk). With its lighting, so a layer switch at
+// night does not flash bright. Mapbox's types mark its two font options as
+// required although Mapbox treats them as optional, hence the cast to its
+// own parameter type.
+const newStyle = (light: LightPreset) =>
+  ({ diff: false, config: { basemap: { lightPreset: light } } }) as unknown as Parameters<MapboxMap["setStyle"]>[1];
+
 // True once Mapbox refused a satellite tile during this visit (see above).
 let satelliteRefused = false;
 
 export function PlaceMap({
+  mode,
   tone,
   name,
   address,
   latitude,
   longitude,
+  lightPreset = "auto",
+  summitElevation,
 }: {
+  mode: MapMode;
   tone: Tone;
   name: string;
   address: string;
   latitude: number;
   longitude: number;
+  lightPreset?: LightPreset | "auto";
+  // Metres above sea level, from our database (mountains only, ticket 182).
+  summitElevation?: number | null;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapboxMap | null>(null);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [style, setStyle] = useState<StyleId>(() => (satelliteRefused ? "streets" : FIRST_STYLE));
+  const [style, setStyle] = useState<StyleId>(() =>
+    satelliteRefused ? "streets" : FIRST_STYLE[mode],
+  );
   const [satelliteOff, setSatelliteOff] = useState(() => satelliteRefused);
   // The layer shown now, read when the map is built and by its error
   // handler. A ref, kept in step by pickStyle, so switching layers never
   // rebuilds the map.
   const styleRef = useRef(style);
   const [ready, setReady] = useState(false);
-  const [route, setRoute] = useState<RouteState>({ status: "idle" });
-  // The route line and the traveler's position, kept for redrawing after a
-  // layer switch and for switching between Car and Walk without asking for
-  // the location again.
-  const routeLine = useRef<DirectionsRoute["geometry"] | null>(null);
-  const from = useRef<LngLat | null>(null);
-  const youMarker = useRef<Marker | null>(null);
+  // The style arrived but its tiles are slow: show what there is.
+  const [slow, setSlow] = useState(false);
+  // True when the browser's fingerprinting protection keeps the hills flat.
+  const [flat, setFlat] = useState(false);
+  const [preview, setPreview] = useState<LightPreset | "auto">(lightPreset);
+  const light = useLightPreset(latitude, longitude, preview);
+  const lightRef = useRef(light);
+  const [threeD, setThreeD] = useState(true);
+  const threeDRef = useRef(true);
+  // Ends the terrain view's opening camera move, once it is running.
+  const endIntro = useRef<(() => void) | null>(null);
+  // True once the popup opened by itself and may still need the map slid
+  // down, clear of the top panel.
+  const [popupToClear, setPopupToClear] = useState(false);
   const mainMarker = useRef<Marker | null>(null);
   const gl = useRef<typeof import("mapbox-gl").default | null>(null);
-  const request = useRef<AbortController | null>(null);
-  // Live tracking: the browser's watch id, where and when the route was
-  // last fetched, and the travel mode the watch uses.
-  const watchId = useRef<number | null>(null);
-  const lastRouted = useRef<LngLat | null>(null);
-  const lastFetch = useRef(0);
-  const profileRef = useRef<RouteProfile>("driving");
   const [traffic, setTraffic] = useState(false);
   const trafficRef = useRef(false);
   // True between Mapbox's "style.load" and the next layer switch: the
@@ -168,17 +210,18 @@ export function PlaceMap({
   // while the map moved (zooming to the route, a traveler on the move) it
   // said "no" and the traffic and route updates were skipped.
   const styleReady = useRef(false);
-  // The control groups at the top and bottom of the map, measured so the
+  // The control groups at the top and bottom of the map, measured so a
   // route is zoomed to fit in the clear space between them.
   const topControls = useRef<HTMLDivElement>(null);
   const bottomControls = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  // The button that opened the enlarged map gets the focus back.
-  const opener = useRef<HTMLElement | null>(null);
-  const toggleButton = useRef<HTMLButtonElement>(null);
+  // The place as it is now, for what outlives one render (the location
+  // watch, the map's own handlers), and as the map shows it.
+  const place = useRef({ name, address, latitude, longitude });
+  const shown = useRef({ name, address, latitude, longitude });
   const token = maybe(() => env.NEXT_PUBLIC_MAPBOX_TOKEN);
-  // Both kinds of page are teal (ticket 161).
-  const panel = "bg-teal-950/60";
+  const { expanded, open: openLarge, close: closeLarge, toggleButton } = useEnlargedMap(map, frame, !failed);
+  const { reading, follow: followHeight, forget: forgetHeight } = useMapHeight({ box, styleReady, threeD: threeDRef });
+  const route = useMapRoute({ map, gl, frame, topControls, bottomControls, mainMarker, styleReady, place }, token);
 
   // Load Mapbox (1.9 MB, 524 KB compressed) only once the page has finished
   // loading AND the map is on screen. Lighthouse 2026-11-27, a short place
@@ -212,25 +255,47 @@ export function PlaceMap({
   }, [near, failed]);
 
   useEffect(() => {
-    if (!near || !token || !box.current) return;
+    place.current = { name, address, latitude, longitude };
+  }, [name, address, latitude, longitude]);
+
+  // One map per visit (ticket 184): the place's details are not among the
+  // dependencies, so a correction from /admin never makes a new one (each is
+  // a billed map load). The effect after this one shows the correction.
+  useEffect(() => {
+    if (!near || !token || failed || !box.current) return;
     let cancelled = false;
+    let begun = false;
+    let limit: ReturnType<typeof setTimeout>;
+    const giveUp = () => {
+      if (document.hidden) limit = setTimeout(giveUp, START_LIMIT_MS);
+      else if (begun) setSlow(true);
+      else setFailed(true);
+    };
+    limit = setTimeout(giveUp, START_LIMIT_MS);
     (async () => {
       try {
         const mapboxgl = (await import("mapbox-gl")).default;
         if (cancelled || !box.current) return;
         mapboxgl.accessToken = token;
         gl.current = mapboxgl;
+        shown.current = place.current;
+        const { name, latitude, longitude } = place.current;
+        const intro = mode === "terrain" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const m = new mapboxgl.Map({
           container: box.current,
           style: STYLES[styleRef.current],
+          config: { basemap: { lightPreset: lightRef.current } },
           center: [longitude, latitude],
-          zoom: ZOOM,
+          ...(intro ? introCamera() : openingCamera(mode)),
           // The page keeps scrolling over the map; Ctrl/⌘ + scroll (or two
           // fingers on a phone) moves the map.
           cooperativeGestures: true,
           attributionControl: false,
+          maxPitch: MAX_PITCH,
         });
-        m.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+        const mapWidth = frame.current?.clientWidth ?? 0;
+        if (isNarrow(mapWidth)) m.setPadding({ top: 0, bottom: 0, left: 0, right: BUTTONS_WIDTH });
+        m.addControl(new mapboxgl.NavigationControl(), "top-right");
         m.addControl(new mapboxgl.ScaleControl({ unit: "metric" }), "bottom-right");
         m.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-right");
         // A missing tile is not worth a console flood. But a refused token
@@ -249,13 +314,14 @@ export function PlaceMap({
             setSatelliteOff(true);
             setStyle("streets");
             styleReady.current = false;
-            m.setStyle(STYLES.streets, { diff: false } as Parameters<MapboxMap["setStyle"]>[1]);
+            m.setStyle(STYLES.streets, newStyle(lightRef.current));
             return;
           }
           if (status === 401 || status === 403) setFailed(true);
         });
 
-        const main = new mapboxgl.Marker({ element: pinElement("main", name), anchor: "bottom" })
+        // occludedOpacity: the pin stays solid behind a 3D building or a hill.
+        const main = new mapboxgl.Marker({ element: pinElement("main", name), anchor: "bottom", occludedOpacity: 1 })
           .setLngLat([longitude, latitude])
           .setPopup(
             new mapboxgl.Popup({
@@ -267,26 +333,65 @@ export function PlaceMap({
               // phone, over the layer buttons and past the map's edge; the
               // effect that clears the top panel then makes room above.
               anchor: "bottom",
-            }).setDOMContent(
-              popupContent(tone === "destination" ? "This destination" : "Your stay", name, address, {
-                label: "Get directions",
-                href: googleDirectionsUrl(latitude, longitude),
-              }),
-            ),
+            }).setDOMContent(placePopup()),
           )
           .addTo(m);
         mainMarker.current = main;
-        m.once("load", () => {
+        // Not once a route is on: its zoom ends the camera move too, and
+        // the popup would cover the route.
+        const showPopup = () => {
+          if (cancelled || route.isOn()) return;
           if (!main.getPopup()?.isOpen()) main.togglePopup();
-          if (!cancelled) setReady(true);
+          setPopupToClear(true);
+        };
+        m.once("load", () => {
+          if (cancelled) return;
+          clearTimeout(limit);
+          setReady(true);
+          setFlat(mode === "terrain" && !m.getTerrain());
+          if (!intro) {
+            showPopup();
+            return;
+          }
+          // The traveler presses anywhere on the map: they take over.
+          // Nothing moves the camera after that, and the popup stays closed
+          // (the same click would close it again); the pin opens it.
+          const area = frame.current;
+          let takenOver = false;
+          const takeOver = () => {
+            takenOver = true;
+            m.stop();
+          };
+          area?.addEventListener("pointerdown", takeOver, { once: true });
+          endIntro.current = takeOver;
+          m.once("moveend", () => {
+            endIntro.current = null;
+            area?.removeEventListener("pointerdown", takeOver);
+            if (!takenOver) showPopup();
+          });
+          m.easeTo({ center: [place.current.longitude, place.current.latitude], ...openingCamera(mode), duration: INTRO_MS });
         });
         // A layer switch loads a new style, which drops the route line:
         // draw it again on the new one.
         m.on("style.load", () => {
           styleReady.current = true;
+          begun = true;
+          drawScene(m);
+          // A movement that ended during the layer switch.
+          if (!m.isMoving()) followTilt(m);
           drawTraffic(m);
-          drawRoute(m);
+          route.draw(m);
         });
+
+        if (mode === "terrain") followHeight(m);
+
+        // Straight away while the traveler tilts a flat map by hand (a
+        // movement we started ourselves has no originalEvent)…
+        m.on("pitch", (event) => {
+          if (event.originalEvent && !threeDRef.current && m.getPitch() > FLAT_PITCH) setDimension(true);
+        });
+        // …and once any movement is over.
+        m.on("moveend", () => followTilt(m));
 
         map.current = m;
       } catch {
@@ -295,128 +400,130 @@ export function PlaceMap({
     })();
     return () => {
       cancelled = true;
-      if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
-      watchId.current = null;
-      lastRouted.current = null;
-      request.current?.abort();
-      routeLine.current = null;
-      youMarker.current = null;
+      clearTimeout(limit);
+      route.end();
       mainMarker.current = null;
+      endIntro.current = null;
       styleReady.current = false;
       map.current?.remove();
       map.current = null;
     };
-  }, [near, token, latitude, longitude, name, address, tone]);
+    // Listing its functions would make a new (billed) map at every render.
+    // Safe only while they read refs: see the note at the top.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [near, token, failed, tone, mode]);
 
-  // Enlarged map: one-finger moves, no page scroll behind it, Escape and
-  // Tab handled, the map redrawn at its new size, focus in and back out.
+  // The team corrected the place in /admin while this page is open: the same
+  // map shows it.
   useEffect(() => {
     const m = map.current;
-    if (m && m.getCooperativeGestures() === expanded) {
-      // setCooperativeGestures only changes a setting: Mapbox sets the
-      // touch classes (touch-action: pan-x pan-y, which hands one-finger
-      // drags to the browser) and the "Use two fingers" layer when its
-      // drag handler is switched on. Switching it off and on again redoes
-      // them for the new mode; without this a real phone kept treating a
-      // one-finger drag on the enlarged map as a page scroll.
-      m.dragPan.disable();
-      m.setCooperativeGestures(!expanded);
-      m.dragPan.enable();
-    }
-    // The frame changed size: Mapbox redraws for it on the next frame.
-    const frameId = requestAnimationFrame(() => map.current?.resize());
-    if (!expanded) return () => cancelAnimationFrame(frameId);
-    const root = document.documentElement;
-    const before = root.style.overflow;
-    root.style.overflow = "hidden";
-    toggleButton.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setExpanded(false);
-        return;
-      }
-      if (event.key !== "Tab" || !frame.current) return;
-      // Keep Tab inside the enlarged map, like any dialog.
-      const items = [
-        ...frame.current.querySelectorAll<HTMLElement>("button, a[href], [tabindex]:not([tabindex='-1'])"),
-      ].filter((el) => el.offsetParent !== null && !el.hasAttribute("disabled"));
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      cancelAnimationFrame(frameId);
-      root.style.overflow = before;
-      document.removeEventListener("keydown", onKey);
-      opener.current?.focus({ preventScroll: true });
-    };
-  }, [expanded]);
+    const main = mainMarker.current;
+    if (!m || !main) return;
+    const before = shown.current;
+    const moved = before.latitude !== latitude || before.longitude !== longitude;
+    if (!moved && before.name === name && before.address === address) return;
+    shown.current = { name, address, latitude, longitude };
 
-  function openLarge(from: HTMLElement) {
-    opener.current = from;
-    setExpanded(true);
+    const popup = main.getPopup();
+    const wasClear = popupOverlap() === 0;
+    // The popup's contents are made anew: a keyboard user on its link stays there.
+    const hadFocus = !!popup?.getElement()?.querySelector("a:focus");
+    main.getElement().setAttribute("aria-label", name);
+    popup?.setDOMContent(placePopup());
+    if (hadFocus) popup?.getElement()?.querySelector("a")?.focus({ preventScroll: true });
+    if (!moved) {
+      // A longer name can make the popup taller. Not for a traveler who had
+      // moved the map so that it was covered already.
+      if (wasClear) requestAnimationFrame(clearPopup);
+      return;
+    }
+
+    main.setLngLat([longitude, latitude]);
+    // A route goes to the new position, from where the traveler is.
+    if (route.followPlace(m)) return;
+    // They had arrived at the old position.
+    if (route.route.status === "arrived") route.clear();
+    if (endIntro.current) {
+      m.stop();
+      m.jumpTo({ center: [longitude, latitude], ...openingCamera(mode) });
+    } else {
+      moveTo({ center: [longitude, latitude] });
+      if (m.isMoving()) m.once("moveend", clearPopup);
+      else clearPopup();
+    }
+    // Only for a new name, address or position: with its functions listed it
+    // would run at every render. Safe only while they read refs: see the top.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, address, latitude, longitude]);
+
+  // The sky changed (or another lighting was picked): light the map anew.
+  // While a style is loading, drawScene does it.
+  useEffect(() => {
+    if (lightRef.current === light) return;
+    lightRef.current = light;
+    if (styleReady.current) map.current?.setConfigProperty("basemap", "lightPreset", light);
+  }, [light]);
+
+  // The place's popup, with its details as they are now.
+  function placePopup() {
+    const { name, address, latitude, longitude } = place.current;
+    return popupContent(
+      tone === "destination" ? "This destination" : "Your stay",
+      name,
+      address,
+      { label: "Get directions", href: googleDirectionsUrl(latitude, longitude) },
+      popupWidth(frame.current?.clientWidth ?? 0),
+    );
+  }
+
+  // How far the open popup reaches under the top panel, in pixels; 0 when it
+  // is clear of it (a little room included), beside it, or closed.
+  function popupOverlap() {
+    const popup = mainMarker.current?.getPopup();
+    const panel = topControls.current?.getBoundingClientRect();
+    const box = popup?.isOpen() ? popup.getElement()?.getBoundingClientRect() : undefined;
+    if (!box || !panel || panel.height === 0) return 0;
+    const sideBySide = box.right <= panel.left || box.left >= panel.right;
+    return sideBySide ? 0 : Math.max(0, panel.bottom + 12 - box.top);
+  }
+
+  // panBy with a negative y moves the map's content down.
+  function clearPopup() {
+    const overlap = popupOverlap();
+    if (overlap > 0) map.current?.panBy([0, -overlap], { duration: 0 });
   }
 
   // The place's popup opens when the map loads, centred over the pin. On a
   // phone it ran under the "Route from my location" panel, which hid its
-  // top and its ✕ (team report 2026-11-22). Once that panel is on screen
-  // (ready), measure both; if they overlap, slide the map down by exactly
+  // top and its ✕ (team report 2026-11-22). Once both are on screen,
+  // measure both; if they overlap, slide the map down by exactly
   // the overlap. On a laptop they sit side by side and nothing moves.
   useEffect(() => {
-    if (!ready) return;
-    const frameId = requestAnimationFrame(() => {
-      const m = map.current;
-      const popup = mainMarker.current?.getPopup();
-      const panel = topControls.current?.getBoundingClientRect();
-      if (!m || !popup?.isOpen() || !panel || panel.height === 0) return;
-      const box = popup.getElement()?.getBoundingClientRect();
-      if (!box) return;
-      const sideBySide = box.right <= panel.left || box.left >= panel.right;
-      const overlap = panel.bottom + 12 - box.top;
-      // panBy with a negative y moves the map's content down.
-      if (!sideBySide && overlap > 0) m.panBy([0, -overlap], { duration: 0 });
-    });
+    if (!popupToClear) return;
+    const frameId = requestAnimationFrame(clearPopup);
     return () => cancelAnimationFrame(frameId);
-  }, [ready]);
+    // Listing clearPopup would slide the map at every render. Safe only while
+    // it reads refs: see the note at the top.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [popupToClear]);
 
-  // Live traffic lines, under the route line so the route stays on top.
+  // The view's settings, put back after every layer switch. Trees,
+  // buildings and landmarks are Standard's own; Standard Satellite has none.
+  function drawScene(m: MapboxMap) {
+    if (styleRef.current === "streets") m.setConfigProperty("basemap", "show3dObjects", true);
+    m.setConfigProperty("basemap", "lightPreset", lightRef.current);
+    m.setConfigProperty("basemap", "showPointOfInterestLabels", true);
+    m.setConfigProperty("basemap", "showRoadLabels", true);
+    if (!m.getSource(DEM_SOURCE)) m.addSource(DEM_SOURCE, { type: "raster-dem", url: DEM_URL, tileSize: 512, maxzoom: 14 });
+    drawTerrain(m);
+  }
+
+  function drawTerrain(m: MapboxMap) {
+    m.setTerrain(threeDRef.current ? { source: DEM_SOURCE, exaggeration: EXAGGERATION[mode] } : null);
+  }
+
   function drawTraffic(m: MapboxMap) {
-    if (!trafficRef.current || !styleReady.current || m.getLayer(TRAFFIC_LAYER)) return;
-    if (!m.getSource(TRAFFIC_SOURCE)) m.addSource(TRAFFIC_SOURCE, { type: "vector", url: "mapbox://mapbox.mapbox-traffic-v1" });
-    m.addLayer(
-      {
-        id: TRAFFIC_LAYER,
-        type: "line",
-        source: TRAFFIC_SOURCE,
-        "source-layer": "traffic",
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: {
-          "line-color": [
-            "match",
-            ["get", "congestion"],
-            "low",
-            TRAFFIC_COLORS.low,
-            "moderate",
-            TRAFFIC_COLORS.moderate,
-            "heavy",
-            TRAFFIC_COLORS.heavy,
-            "severe",
-            TRAFFIC_COLORS.severe,
-            "#94a3b8",
-          ],
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 14, 3, 17, 6],
-        },
-      },
-      m.getLayer(ROUTE_LAYERS[0]) ? ROUTE_LAYERS[0] : undefined,
-    );
+    if (trafficRef.current && styleReady.current) drawTrafficLines(m);
   }
 
   function toggleTraffic() {
@@ -426,217 +533,64 @@ export function PlaceMap({
     const m = map.current;
     if (!m) return;
     if (on) drawTraffic(m);
-    else {
-      if (m.getLayer(TRAFFIC_LAYER)) m.removeLayer(TRAFFIC_LAYER);
-      if (m.getSource(TRAFFIC_SOURCE)) m.removeSource(TRAFFIC_SOURCE);
-    }
-  }
-
-  // Draws (or redraws) the route line: a dark casing under a bright line,
-  // so it stands out on streets and on satellite photos alike.
-  function drawRoute(m: MapboxMap) {
-    const line = routeLine.current;
-    if (!line || !styleReady.current) return;
-    const data = { type: "Feature" as const, properties: {}, geometry: line };
-    const source = m.getSource(ROUTE_SOURCE);
-    if (source && "setData" in source) {
-      source.setData(data);
-      return;
-    }
-    m.addSource(ROUTE_SOURCE, { type: "geojson", data });
-    const join = { "line-join": "round" as const, "line-cap": "round" as const };
-    m.addLayer({ id: ROUTE_LAYERS[0], type: "line", source: ROUTE_SOURCE, layout: join, paint: { "line-color": "#1e3a8a", "line-width": 9, "line-opacity": 0.55 } });
-    m.addLayer({ id: ROUTE_LAYERS[1], type: "line", source: ROUTE_SOURCE, layout: join, paint: { "line-color": "#3b82f6", "line-width": 5 } });
-  }
-
-  // The browser stops reading the traveler's location.
-  function stopWatching() {
-    if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
-    watchId.current = null;
-  }
-
-  function clearRoute() {
-    stopWatching();
-    lastRouted.current = null;
-    request.current?.abort();
-    const m = map.current;
-    if (m) {
-      ROUTE_LAYERS.forEach((id) => m.getLayer(id) && m.removeLayer(id));
-      if (m.getSource(ROUTE_SOURCE)) m.removeSource(ROUTE_SOURCE);
-    }
-    youMarker.current?.remove();
-    youMarker.current = null;
-    routeLine.current = null;
-    setRoute({ status: "idle" });
-  }
-
-  // Puts the blue "You" pin at the traveler's position (or moves it).
-  function placeYou(m: MapboxMap, at: LngLat) {
-    if (youMarker.current) youMarker.current.setLngLat(at);
-    else if (gl.current) {
-      youMarker.current = new gl.current.Marker({ element: pinElement("you", "Your location"), anchor: "bottom" })
-        .setLngLat(at)
-        .addTo(m);
-    }
-  }
-
-  // Asks Mapbox for the road from `start` to the place and shows it.
-  // fit: zoom to the whole route (the first route, or Car / Walk); a live
-  // update keeps the traveler's own zoom and only follows them if they
-  // leave the screen.
-  async function loadRoute(profile: RouteProfile, start: LngLat, fit: boolean) {
-    const m = map.current;
-    if (!m || !token) return;
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    lastRouted.current = start;
-    lastFetch.current = Date.now();
-    if (fit) setRoute({ status: "loading", profile });
-    try {
-      const response = await fetch(mapboxDirectionsRequest(profile, start, [longitude, latitude], token), {
-        signal: controller.signal,
-      });
-      const found = firstRoute(await response.json().catch(() => null));
-      if (controller.signal.aborted) return;
-      if (!found) {
-        // A live update that fails keeps the last route on screen.
-        if (!fit) return;
-        stopWatching();
-        setRoute({ status: "error", message: response.ok ? NO_ROUTE : ROUTE_FAILED });
-        return;
-      }
-      routeLine.current = found.geometry;
-      drawRoute(m);
-      placeYou(m, start);
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (fit) {
-        // The place's popup would cover the route; its pin stays.
-        if (mainMarker.current?.getPopup()?.isOpen()) mainMarker.current.togglePopup();
-        // Zoom to show the whole route in the clear space between the
-        // controls at the top and the bottom of the map (their height
-        // changes: the Traffic legend, two-line notes on a phone), so
-        // neither pin ends up under a panel.
-        const bounds = found.geometry.coordinates.reduce(
-          (box, point) => box.extend(point),
-          new (gl.current!.LngLatBounds)(start, start),
-        );
-        const area = frame.current!.getBoundingClientRect();
-        const room = Math.max(0, area.height - 100) / 2;
-        const top = Math.min(room, (topControls.current?.getBoundingClientRect().bottom ?? area.top + 96) - area.top + 60);
-        const bottom = Math.min(room, area.bottom - (bottomControls.current?.getBoundingClientRect().top ?? area.bottom - 70) + 16);
-        m.fitBounds(bounds, { padding: { top, bottom, left: 50, right: 70 }, maxZoom: 16, duration: reduce ? 0 : 1200 });
-      } else if (!m.getBounds()?.contains(start)) {
-        m.easeTo({ center: start, duration: reduce ? 0 : 800 });
-      }
-      setRoute({ status: "shown", profile, distance: found.distance, duration: found.duration });
-    } catch {
-      if (!controller.signal.aborted && fit) {
-        stopWatching();
-        setRoute({ status: "error", message: ROUTE_FAILED });
-      }
-    }
-  }
-
-  // Each new position from the browser while the route is on.
-  function onPosition(position: GeolocationPosition) {
-    const m = map.current;
-    if (!m) return;
-    const here: LngLat = [position.coords.longitude, position.coords.latitude];
-    from.current = here;
-    if (distanceMeters(here, [longitude, latitude]) <= ARRIVED_METERS) {
-      stopWatching();
-      request.current?.abort();
-      placeYou(m, here);
-      setRoute({ status: "arrived" });
-      return;
-    }
-    if (!lastRouted.current) {
-      void loadRoute(profileRef.current, here, true);
-      return;
-    }
-    placeYou(m, here);
-    if (shouldReroute(lastRouted.current, here, lastFetch.current, Date.now())) {
-      void loadRoute(profileRef.current, here, false);
-    }
-  }
-
-  // "Route from my location": the browser asks the traveler first, then
-  // keeps sending their position until the route is cleared.
-  function startRoute(profile: RouteProfile) {
-    if (!("geolocation" in navigator)) {
-      setRoute({ status: "error", message: NO_LOCATION_SUPPORT });
-      return;
-    }
-    stopWatching();
-    profileRef.current = profile;
-    lastRouted.current = null;
-    setRoute({ status: "locating", profile });
-    watchId.current = navigator.geolocation.watchPosition(
-      onPosition,
-      (error) => {
-        // Once the route is on, a slow or lost GPS fix keeps the last
-        // route; only a refusal (or no first fix) stops and explains.
-        if (lastRouted.current && error.code !== 1) return;
-        stopWatching();
-        setRoute({ status: "error", message: locationMessage(error.code) });
-      },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 },
-    );
-  }
-
-  // Car / Walk while the route is on: same position, new route, and the
-  // live updates use the new mode from now on.
-  function switchProfile(profile: RouteProfile) {
-    profileRef.current = profile;
-    if (from.current && watchId.current !== null) void loadRoute(profile, from.current, true);
-    else startRoute(profile);
+    else removeTrafficLines(m);
   }
 
   const pickStyle = (id: StyleId) => {
     styleRef.current = id;
     setStyle(id);
     if (map.current) styleReady.current = false;
-    // diff: false loads the new style whole instead of patching the old one
-    // (the setSprite diffing quirk). Mapbox's types mark its two font
-    // options as required although Mapbox treats them as optional, hence
-    // the cast to its own parameter type.
-    map.current?.setStyle(STYLES[id], { diff: false } as Parameters<MapboxMap["setStyle"]>[1]);
+    map.current?.setStyle(STYLES[id], newStyle(light));
   };
 
-  const recenter = () => {
+  const moveTo = (camera: Parameters<MapboxMap["easeTo"]>[0]) => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const target = { center: [longitude, latitude] as [number, number], zoom: ZOOM };
-    if (reduce) map.current?.jumpTo(target);
-    else map.current?.flyTo({ ...target, essential: true });
+    if (reduce) map.current?.jumpTo(camera);
+    else map.current?.easeTo({ ...camera, duration: 1200 });
   };
 
-  if (!token || failed) {
-    return (
-      <div className="glass rounded-3xl border border-white/20 bg-white/10 p-6 text-white">
-        <p className="font-mono-label text-[11px] text-white/80">Location</p>
-        <p className="mt-1.5 text-[15px] font-medium">{address}</p>
-        <p className="mt-1 [font-family:var(--font-plex-mono)] text-sm text-white/85">
-          {latitude}° N, {longitude}° E
-        </p>
-        <a
-          href={googleDirectionsUrl(latitude, longitude)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(pillButton({ kind: "main" }), "mt-4")}
-        >
-          <Navigation aria-hidden="true" />
-          Get directions
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
-      </div>
-    );
+  // Turns the terrain on or off. Between a layer switch
+  // and its "style.load" the terrain waits for drawScene.
+  function setDimension(on: boolean) {
+    const m = map.current;
+    if (!m) return;
+    threeDRef.current = on;
+    setThreeD(on);
+    if (styleReady.current) drawTerrain(m);
+    if (!on) forgetHeight();
   }
 
-  const busy = route.status === "locating" || route.status === "loading";
-  const chosen = route.status === "shown" || busy ? route.profile : "driving";
-  const pill =
-    "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-80";
+  // The 3D button says what the map shows: tilted is 3D, flat is 2D.
+  function followTilt(m: MapboxMap) {
+    const tilted = m.getPitch() > FLAT_PITCH;
+    if (styleReady.current && tilted !== threeDRef.current) setDimension(tilted);
+  }
+
+  const resetView = () => {
+    endIntro.current?.();
+    map.current?.stop();
+    setDimension(true);
+    moveTo({ center: [longitude, latitude], ...openingCamera(mode) });
+  };
+
+  function toggle3D() {
+    const m = map.current;
+    if (!m) return;
+    endIntro.current?.();
+    // First, so the end of an earlier movement is not read as this one's.
+    m.stop();
+    const on = !threeDRef.current;
+    setDimension(on);
+    moveTo({ pitch: on ? openingCamera(mode).pitch : 0 });
+  }
+
+  if (!token || failed) return <MapAddressCard address={address} latitude={latitude} longitude={longitude} />;
+
+  const heights = mode === "terrain" && !flat ? reading : undefined;
+  const elevation = (place: string) => (
+    <MapElevation summit={summitElevation} reading={heights} ready={ready} threeD={threeD} className={place} />
+  );
+  const uncovered = ready || slow;
 
   return (
     <div>
@@ -662,119 +616,58 @@ export function PlaceMap({
           2026-11-22, "the map still shows nothing"). */}
       <div ref={box} className="size-full" role="region" aria-label={`Map of ${name}`} />
 
+      {/* Until the map is ready (ticket 184): a glass skeleton over the same
+          box, so the page never moves. The buttons are already in place. */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 grid place-items-center bg-linear-to-br from-teal-800 via-teal-900 to-teal-950 transition-opacity duration-500 motion-reduce:transition-none",
+          uncovered && "opacity-0",
+        )}
+      >
+        <Skeleton className={cn("absolute inset-0 rounded-none bg-white/10", uncovered && "animate-none!")} />
+        <Skeleton className={cn("absolute top-3.5 left-3.5 h-14 w-56 rounded-3xl border border-white/20", uncovered && "animate-none!")} />
+        <span className="glass rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[13px] font-medium text-white">
+          Loading the map…
+        </span>
+      </div>
+      {near && (
+        <p role="status" className="sr-only">
+          {uncovered ? "" : "Loading the map"}
+        </p>
+      )}
+
       {/* Top-left: the route preview. On a phone it stops short of the
           zoom buttons on the right. */}
       <div
         ref={topControls}
         className="absolute top-3.5 right-16 left-3.5 flex flex-col items-start gap-2 sm:right-auto sm:max-w-sm"
       >
-      {ready && (
-        <div className={cn("glass w-full rounded-3xl border border-white/25 p-1.5 text-white", panel)}>
-          {route.status === "arrived" ? (
-            <div className="flex items-center gap-1">
-              <p role="status" className="flex-1 px-3 py-2 text-[13px] font-semibold">
-                You&apos;ve arrived at {name}.
-              </p>
-              <button
-                type="button"
-                onClick={clearRoute}
-                aria-label="Clear the route"
-                className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/80 transition-colors hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                <X aria-hidden="true" className="size-4.5" />
-              </button>
-            </div>
-          ) : route.status === "shown" || busy ? (
-            <>
-              <div className="flex items-center gap-1">
-                <div role="group" aria-label="Travel by" className="grid flex-1 grid-cols-2 gap-1">
-                  {(Object.keys(PROFILE_LABEL) as RouteProfile[]).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      aria-pressed={chosen === p}
-                      disabled={busy}
-                      onClick={() => switchProfile(p)}
-                      className={cn(pill, chosen === p ? "bg-white text-slate-900" : "text-white/80 hover:text-white")}
-                    >
-                      {PROFILE_LABEL[p]}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={clearRoute}
-                  aria-label="Stop and clear the route"
-                  className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/80 transition-colors hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <X aria-hidden="true" className="size-4.5" />
-                </button>
-              </div>
-              {/* The numbers change every few seconds while live, so they
-                  are not a live region (a screen reader would repeat them);
-                  the sr-only status below only announces each new stage. */}
-              <p className="flex items-center gap-2 px-3 pt-1.5 pb-2 text-[13px]">
-                {route.status === "shown" ? (
-                  <>
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-green-300">
-                      <span aria-hidden="true" className="size-2 rounded-full bg-green-400 motion-safe:animate-pulse" />
-                      Live
-                    </span>
-                    <span>
-                      <span className="font-semibold">{formatDuration(route.duration)}</span>
-                      {" · "}
-                      {formatDistance(route.distance)}
-                      {route.profile === "driving" ? " by car" : " on foot"}
-                    </span>
-                  </>
-                ) : route.status === "locating" ? (
-                  "Finding your location…"
-                ) : (
-                  "Finding the route…"
-                )}
-              </p>
-              <p role="status" className="sr-only">
-                {route.status === "shown"
-                  ? `Live route shown, ${route.profile === "driving" ? "by car" : "on foot"}. It follows you as you move.`
-                  : route.status === "locating"
-                    ? "Finding your location"
-                    : "Finding the route"}
-              </p>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => startRoute("driving")}
-                aria-describedby="route-privacy"
-                className={cn(pill, "w-full bg-white text-slate-900 hover:bg-white/90")}
-              >
-                <Route aria-hidden="true" className="size-4" />
-                Route from my location
-              </button>
-              {route.status === "error" && (
-                <p role="status" className="px-3 pt-2 pb-1.5 text-[13px] leading-snug">
-                  {route.message}
-                </p>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
+        {ready && (
+          <MapRoutePanel
+            route={route.route}
+            name={name}
+            onStart={route.start}
+            onSwitch={route.switchProfile}
+            onClear={route.clear}
+          />
+        )}
       </div>
 
-      {/* Bottom-left: the layer buttons, or why satellite is missing. */}
+      {/* Bottom-left, above Mapbox's logo, which must stay visible: the layer
+          buttons, or why satellite is missing. On a phone they stop short of
+          Mapbox's ⓘ on the right. */}
       <div
         ref={bottomControls}
-        className="absolute right-3.5 bottom-10 left-3.5 flex flex-col gap-2 sm:right-auto sm:bottom-3.5"
+        className="absolute right-12 bottom-10 left-3.5 flex flex-col gap-2 sm:right-auto"
       >
           {traffic && (
             <ul
               aria-label="Traffic colours"
               className={cn(
-                "glass flex w-fit flex-wrap gap-x-3 gap-y-1 rounded-full border border-white/25 px-3.5 py-2 text-[11px] text-white",
-                panel,
+                // Clear of the buttons on the right, on a phone.
+                "glass mr-4 flex w-fit flex-wrap gap-x-3 gap-y-1 rounded-full border border-white/25 px-3.5 py-2 text-[11px] text-white sm:mr-0",
+                mapPanel,
               )}
             >
               {(Object.keys(TRAFFIC_COLORS) as (keyof typeof TRAFFIC_COLORS)[]).map((level) => (
@@ -785,12 +678,13 @@ export function PlaceMap({
               ))}
             </ul>
           )}
+      {elevation(expanded ? "" : "max-sm:hidden")}
       {satelliteOff ? (
         <p
           role="status"
           className={cn(
             "glass rounded-2xl border border-white/25 px-3.5 py-2.5 text-[13px] text-white sm:max-w-sm",
-            panel,
+            mapPanel,
           )}
         >
           Satellite view isn&apos;t available right now, so the map shows streets.
@@ -800,8 +694,8 @@ export function PlaceMap({
           role="group"
           aria-label="Map style"
           className={cn(
-            "glass grid grid-cols-3 gap-1 rounded-full border border-white/25 p-1 sm:flex",
-            panel,
+            "glass grid grid-cols-2 gap-1 rounded-full border border-white/25 p-1 sm:flex sm:w-fit",
+            mapPanel,
           )}
         >
           {(Object.keys(STYLES) as StyleId[]).map((id) => (
@@ -815,63 +709,40 @@ export function PlaceMap({
                 style === id ? "bg-white text-slate-900" : "text-white/80 hover:text-white",
               )}
             >
-              <span className="sm:hidden">{STYLE_LABELS[id].short}</span>
-              <span className="hidden sm:inline">{STYLE_LABELS[id].full}</span>
+              {STYLE_LABELS[id]}
             </button>
           ))}
         </div>
       )}
       </div>
 
-      {/* Live traffic on / off, under the recenter button. */}
-      {ready && (
-        <button
-          type="button"
-          aria-pressed={traffic}
-          aria-label="Live traffic"
-          title="Live traffic"
-          onClick={toggleTraffic}
-          className={cn(
-            "glass absolute top-[172px] right-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-2xl border border-white/25 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-            traffic ? "bg-white text-slate-900" : cn("text-white", panel),
-          )}
-        >
-          <TrafficCone aria-hidden="true" className="size-4.5" />
-        </button>
-      )}
+      {heights?.centre && threeD && <MapCentreCross at={heights.centre} />}
 
-      <button
-        type="button"
-        onClick={recenter}
-        className={cn(
-          "glass absolute top-[118px] right-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-2xl border border-white/25 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-          panel,
-        )}
-        aria-label={`Recenter on ${name}`}
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="7" />
-          <circle cx="12" cy="12" r="2" />
-          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-        </svg>
-      </button>
-
-      {/* Enlarge / make smaller (tablets and phones; stays while enlarged). */}
-      <button
-        ref={toggleButton}
-        type="button"
-        onClick={(event) => (expanded ? setExpanded(false) : openLarge(event.currentTarget))}
-        aria-label={expanded ? "Make the map smaller" : "Enlarge map"}
-        title={expanded ? "Make the map smaller" : "Enlarge map"}
-        className={cn(
-          "glass absolute top-[226px] right-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-2xl border border-white/25 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-          expanded ? "bg-white text-slate-900" : cn(panel, "lg:hidden"),
-        )}
-      >
-        {expanded ? <Minimize2 aria-hidden="true" className="size-4.5" /> : <Maximize2 aria-hidden="true" className="size-4.5" />}
-      </button>
+      <MapButtons
+        ready={ready}
+        threeD={threeD}
+        traffic={traffic}
+        expanded={expanded}
+        toggleButton={toggleButton}
+        onReset={resetView}
+        onToggle3D={toggle3D}
+        onToggleTraffic={toggleTraffic}
+        onEnlarge={openLarge}
+        onSmaller={closeLarge}
+      />
     </div>
     </div>
+    {!expanded && elevation("mt-3 sm:hidden")}
+    {flat && (
+      <p
+        role="status"
+        className="mt-3 rounded-2xl border border-white/25 bg-teal-950/60 px-4 py-3 text-[13px] leading-relaxed text-white"
+      >
+        The mountains look flat because your browser&apos;s fingerprinting protection turns off 3D hills. To see
+        them in Brave, press the Shields icon next to the address, open Advanced controls, switch off Block
+        fingerprinting for this site, and reload. You can switch it back on afterwards.
+      </p>
+    )}
     {/* The easy-to-find way in on tablets and phones. */}
     <button
       type="button"
@@ -881,6 +752,20 @@ export function PlaceMap({
       <Maximize2 aria-hidden="true" />
       Enlarge map
     </button>
+    {process.env.NODE_ENV === "development" && (
+      <label className="mt-2.5 flex items-center gap-2 px-1 text-xs text-white/80">
+        Lighting (development only{ready && `, now ${light}`}):
+        <select
+          value={preview}
+          onChange={(event) => setPreview(event.target.value as LightPreset | "auto")}
+          className="h-11 rounded-lg border border-white/25 bg-teal-950 px-2 text-white"
+        >
+          {["auto", ...LIGHT_PRESETS].map((id) => (
+            <option key={id}>{id}</option>
+          ))}
+        </select>
+      </label>
+    )}
     <p id="route-privacy" className="mt-2.5 px-1 text-xs leading-relaxed text-white/75">
       Route from my location follows your location while the route is on and shares it only with Mapbox, to
       find the way. It stops when you press ✕ or leave this page. Lakat Iloilo doesn&apos;t save it.

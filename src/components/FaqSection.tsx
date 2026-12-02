@@ -46,7 +46,9 @@ type Chip = { id: FaqTopic | "all"; name: string; count: number };
 
 export function FaqSection({ faqs, loading }: { faqs: Faq[]; loading: boolean }) {
   // The chosen chip. If its topic loses its last question (the team hid
-  // it), the section falls back to All.
+  // it), the section falls back to All, and forgets the choice (code review
+  // 2026-11-29): otherwise, when the team showed a question in that topic
+  // again, a traveler reading All would be switched back to it by itself.
   const [chosen, setChosen] = useState<Chip["id"]>("all");
 
   const chips = useMemo<Chip[]>(() => {
@@ -60,6 +62,9 @@ export function FaqSection({ faqs, loading }: { faqs: Faq[]; loading: boolean })
   }, [faqs]);
 
   const topic = chips.some((chip) => chip.id === chosen) ? chosen : "all";
+  // Correcting the state while drawing is React's own pattern for this; it
+  // only runs once, the drawing after it has topic === chosen.
+  if (topic !== chosen) setChosen("all");
   // All: topic by topic in the chips' order (code review 2026-11-28: the
   // backend's A-to-Z for typed topics can differ from the browser's), each
   // topic's questions in the team's order.

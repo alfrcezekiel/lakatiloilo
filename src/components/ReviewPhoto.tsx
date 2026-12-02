@@ -7,8 +7,13 @@ import { PhotoViewer } from "@/components/PhotoViewer";
 // A review's photos (review extras round, ticket 81; up to four since
 // ticket 113; the gallery since ticket 114).
 //
-// Under the review they show in equal square frames, regardless of whether
-// the source is portrait or landscape. The whole photo fits without cropping.
+// Under the review they sit in one row of equal squares (ticket 176, the
+// team's screenshot of 2026-11-29, matching the review form's photo row):
+// each photo fills its square, with the edges trimmed and the centre kept,
+// whether it is portrait or landscape. Each square is 112 px (7rem) at
+// most; on a narrow phone the four share the row equally and shrink, so
+// they never wrap onto a second line. The viewer below still shows the
+// whole, untrimmed photo.
 //
 // The viewer (team request 2026-11-28): clicking a photo opens it in the
 // same full-screen viewer as a place's Photos gallery (PhotoViewer.tsx:
@@ -37,7 +42,10 @@ export function ReviewPhotos({
 
   return (
     <>
-      <ul aria-label={`Photos from ${reviewerName}'s review`} className="flex flex-wrap gap-2">
+      <ul
+        aria-label={`Photos from ${reviewerName}'s review`}
+        className="grid grid-cols-[repeat(4,minmax(0,7rem))] gap-2 sm:gap-3"
+      >
         {photos.map((photo, index) => (
           <li key={photo.id}>
             <button
@@ -46,14 +54,14 @@ export function ReviewPhotos({
                 setOpen(index);
                 dialog.current?.showModal();
               }}
-              className="flex size-28 shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg border border-white/20 transition-colors hover:border-white/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="block aspect-square w-full cursor-zoom-in overflow-hidden rounded-lg border border-white/20 transition-colors hover:border-white/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               aria-label={`${altOf(index)}, open larger`}
             >
               <img
                 src={reviewPhotoThumb(photo.url)}
                 alt=""
                 loading="lazy"
-                className="size-full object-contain"
+                className="size-full object-cover"
               />
             </button>
           </li>

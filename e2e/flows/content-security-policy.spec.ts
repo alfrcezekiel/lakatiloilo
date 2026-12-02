@@ -1,3 +1,4 @@
+import { PLACE_PATH as PLACE, STAY_PATH as ACCOMMODATION, placeName } from "../fixtures/places";
 import { expect, test } from "../fixtures/test";
 import { listenForViolations, violations } from "../helpers/csp";
 
@@ -13,8 +14,6 @@ import { listenForViolations, violations } from "../helpers/csp";
 // which the test's own safety net also stops, so nothing ever leaves the
 // laptop.
 
-const PLACE = "/destinations/5d1155a1-6e40-417d-9c84-09a990cae00d";
-const ACCOMMODATION = "/accommodations/fc4df660-ddb0-4927-8e00-406a011c05cf";
 // /admin/login preloads the dashboard (router.prefetch in AdminSignIn.tsx).
 // For a visitor without an admin login that preload is a 404, and on a
 // local production build (`next start`) the browser never finishes reading
@@ -51,11 +50,13 @@ test.describe("The Content-Security-Policy is enforced", () => {
   });
 
   test("the app's own pages break no rule of the policy (nothing of ours is blocked)", async ({ page }) => {
+    const name = await placeName(page);
     await listenForViolations(page);
 
     for (const path of PAGES) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByText("This link may be old or mistyped.")).toHaveCount(0);
       await page.waitForLoadState(path === "/admin/login" ? "load" : "networkidle");
 
       expect(await violations(page), `the policy blocked something on ${path}`).toEqual([]);
@@ -63,7 +64,7 @@ test.describe("The Content-Security-Policy is enforced", () => {
 
     // And the pages still work: the search answers, and a place opens.
     await page.goto("/");
-    await page.getByRole("combobox", { name: "Where to?" }).fill("batchoy");
+    await page.getByRole("combobox", { name: "Where to?" }).fill(name);
     await expect(page.getByRole("option").first()).toBeVisible();
     await page.getByRole("combobox", { name: "Where to?" }).press("Enter");
     await expect(page).toHaveURL(/\/destinations\/[0-9a-f-]{36}$/);

@@ -4,8 +4,20 @@ How we check the quality of the Lakat Iloilo tourism platform, layer by
 layer, using the tools that teams building Next.js, NestJS and Supabase
 apps already use.
 
-> **Status (2026-11-23):** these layers are built and passing:
+> **Status (2026-12-01):** these layers are built. Everything below passes
+> except the failures in the first point:
 >
+> - **Local run of L7, L8 and the L5 security and accessibility tests** (2026-11-30 and 2026-12-01, localhost
+>   only, asked for by the team): k6 9 of 10 tests passed, security all passed
+>   (ZAP passive scan 0 High, Medium and Low), accessibility 100 and axe 10 of
+>   10. **Failing:** k6 website stress at 150 travelers (5.06 % refused
+>   by our own rate limiter, now 1,000 requests a minute per IP and route; with
+>   600, backend stress and website spike failed too);
+>   Lighthouse home TBT on a phone (259 to 392 ms), place page LCP
+>   (4.37 s) and Performance (82 to 84) on a phone, and Best Practices 77 of
+>   home on a laptop (Wikimedia's cookies). See
+>   `docs/evaluations/2026-12-01-k6.md`, `2026-12-01-lighthouse.md` and
+>   `2026-12-01-zap.md`. Not run: ZAP active scan, k6 breakpoint.
 > - **L1–L5 on localhost, for tickets 161–167** (team run, 2026-11-23):
 >   website unit + component 184 of 184, backend unit 84 of 84, API 234 of
 >   234, every database check safe (`00`, `13`, `15`, `16`, `17`), and
@@ -222,6 +234,28 @@ apps already use.
 >     `next` really goes, and only this site is allowed. 16 unit tests in
 >     `src/lib/auth.test.ts`; all 14 address-attack tests pass on laptop and
 >     phone.
+> - **Tests for the FAQs, Cultural Sites and 3D maps rounds (2026-11-30):**
+>   169 new tests plus 25 Playwright runs, all on the team's own computer.
+>   Backend unit:
+>   categories, destinations, place photos, the empty-box check. Backend API:
+>   `admin-add-place`. Frontend: the map's parts, the cover, side panel,
+>   photo viewer, navbar, team sign-in, category forms, icons and
+>   `signed-in.js`. Playwright: `faqs`, `place-map` (with Mapbox out of
+>   reach, so no map is billed), `cultural-sites`, and axe on three more
+>   pages. Database: check 18. Totals: 514 website (518 since 2026-12-01), 168 backend unit (175 since 2026-12-01), 325
+>   API, 124 Playwright (8 skipped: laptop-only or phone-only). The unit, API
+>   and component tests were proved by breaking code on purpose: 23 of 23
+>   breaks were caught. They found one bug, fixed the same day (ñ split a
+>   new category's id; `categories.service.spec.ts`).
+> - **Featured by travelers round (2026-12-01):** backend unit
+>   `featured-ranking` and `featured.service`, API `featured`, frontend
+>   `FeaturedCards` and `HomePage`, Playwright `featured`. Totals: 528
+>   website, 191 backend unit, 333 API, 136 Playwright (8 skipped).
+> - **Local only (2026-11-30, team rule):** tests are written and run on your
+>   own computer, never on staging or production. The Playwright tests open
+>   seed places (`e2e/fixtures/places.ts`) in the local database, and stop
+>   when the website uses a hosted one (`e2e/fixtures/local-only.ts`). On a
+>   local production build: 101 passed, 6 skipped (laptop-only), 0 failed.
 > - **Real writes** (L5): `e2e/real-writes/` (6 tests) writes a review,
 >   edits it, replies and deletes the reply, marks another review Helpful
 >   and un-marks it, then deletes the review. They need the team's
@@ -664,6 +698,14 @@ a big website. Agree real numbers with the team: how many travelers do
 you expect on demo day? Write them in the summary.
 
 ### Safety first — read before running anything
+
+> **Update (2026-12-01):** `backend/.env.local` points at the **local**
+> database, so k6 on localhost reaches only that, and no outside service
+> (checked on 2026-11-30). Check the address before every run; the warning
+> below is true again if it ever points at a hosted project. Since
+> 2026-11-23 the backend limits each caller, per route: 600 requests a minute,
+> 1,000 since 2026-12-01. Raise `RATE_LIMIT_PER_MINUTE` in
+> `backend/.env.local` and restart the backend before a stress test.
 
 > ⚠️ **Every k6 test hits the hosted Supabase database**, even from
 > localhost, because the local backend (`localhost:5000`) uses the hosted

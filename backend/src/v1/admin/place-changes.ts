@@ -46,6 +46,9 @@ export interface AdminPlaceDetails {
   location_type: string;
   latitude: number;
   longitude: number;
+  // A mountain's height in metres above sea level (ticket 182); null for
+  // none, and always for accommodations.
+  summit_elevation_m: number | null;
   photo_url: string | null;
   updated_at: Date;
   // The photo's credits and copyright, or null before any are saved
@@ -69,6 +72,9 @@ export interface PlaceChanges {
   location_type: LocationType;
   latitude: number;
   longitude: number;
+  // Destinations only (ticket 182). Left out (undefined) keeps the saved
+  // value; null clears it.
+  summit_elevation_m?: number | null;
 }
 
 export type LocationType = 'iloilo_city' | 'iloilo_province';
@@ -88,6 +94,25 @@ const numberFrom = (value: unknown) =>
 // The same limits as the database (043; description raised to 3000 in
 // migration 20261128064903), with plain messages.
 export const PLACE_LIMITS = { name: 100, address: 200, description: 3000, phone: 40, email: 120 };
+
+// The same limits as the database (migration 20261130114956).
+export const SUMMIT_ELEVATION = { min: 1, max: 3000 } as const;
+
+// The summit elevation from the form (ticket 182): undefined when left out,
+// null when emptied, otherwise a whole number of metres. A form with a file
+// sends text.
+function summitElevationFrom(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined;
+  const typed = typeof value === 'string' ? value.trim() : value;
+  if (typed === null || typed === '') return null;
+  const metres = numberFrom(typed);
+  if (!Number.isInteger(metres) || metres < SUMMIT_ELEVATION.min || metres > SUMMIT_ELEVATION.max) {
+    throw new BadRequestException(
+      `Please write the summit elevation as a whole number from ${SUMMIT_ELEVATION.min} to ${SUMMIT_ELEVATION.max}, or leave it empty.`,
+    );
+  }
+  return metres;
+}
 
 export const placeNotFound = () => new NotFoundException("We couldn't find that place.");
 
@@ -136,7 +161,10 @@ export function placeChangesFrom(type: AdminPlaceType, body: Record<string, unkn
     );
   }
   const where = { kind, location_type: locationType as LocationType, latitude, longitude };
-  if (type === 'destination') return { name, description, address, phone: null, email: null, ...where };
+  if (type === 'destination') {
+    const summit_elevation_m = summitElevationFrom(body?.summit_elevation_m);
+    return { name, description, address, phone: null, email: null, ...where, summit_elevation_m };
+  }
 
   const phone = text(body?.phone);
   const email = text(body?.email);

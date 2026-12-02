@@ -13,23 +13,20 @@ import { Reveal } from "@/components/Reveal";
 import { PlaceReviewsProvider, RatingFact } from "@/components/PlaceReviews";
 import { LivePlace } from "@/components/LivePlace";
 import { PlaceMap } from "@/components/PlaceMap";
+import { mapModeFor } from "@/components/place-map-parts";
 import { SectionTabs } from "@/components/PlaceDetailClient";
+import { tones } from "@/components/place-tones";
 import {
   directionsUrl,
-  Fact,
-  KeepExploring,
   PageGlow,
-  PanelFact,
   PlaceBody,
-  PlaceHero,
   PlaceNav,
-  PlacePhotosSection,
   PlaceNotFound,
-  QuickFacts,
+  PlacePhotosSection,
   SectionHeading,
-  SidePanel,
-  tones,
 } from "@/components/PlaceDetail";
+import { Fact, PlaceHero, QuickFacts } from "@/components/PlaceHero";
+import { KeepExploring, PanelFact, SidePanel } from "@/components/SidePanel";
 
 // Longer names for the detail page; the short names used elsewhere live in
 // src/lib/labels.ts.
@@ -123,7 +120,6 @@ export default async function DestinationDetailPage({
         ]}
       />
       <PlaceHero
-        tone="destination"
         photoUrl={destination.photo_url}
         name={destination.name}
         chips={[category, area]}
@@ -167,7 +163,13 @@ export default async function DestinationDetailPage({
                     Getting there
                   </SectionHeading>
                   <PlaceMap
+                    // A new category can mean the other view: start that one fresh.
+                    key={mapModeFor(destination.category)}
+                    mode={mapModeFor(destination.category)}
                     tone="destination"
+                    // Mountains only (ticket 182); a value kept from before a
+                    // category change is not shown.
+                    summitElevation={destination.category === "mountain" ? destination.summit_elevation_m : null}
                     name={destination.name}
                     address={destination.address}
                     latitude={latitude}

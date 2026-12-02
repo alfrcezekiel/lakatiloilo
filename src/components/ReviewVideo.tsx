@@ -113,7 +113,14 @@ export function ReviewVideoPicker({
     else onFileChange(chosen);
   };
 
-  const small = cn(pillButton({ kind: "glass" }), "h-9 px-3.5 text-sm");
+  // max-w-full, whitespace-normal and min-h-9 (fix 2026-11-29, team report:
+  // on a 320 px phone "Add a video (optional, up to 60 s)" stuck out of the
+  // add and edit forms, because a pill keeps its text on one line). A
+  // button may now wrap onto two lines, but never leaves the form.
+  const small = cn(
+    pillButton({ kind: "glass" }),
+    "h-auto min-h-9 max-w-full whitespace-normal px-3.5 py-1.5 text-sm",
+  );
   // A label for the hidden file input, so it works with a click, a tap or
   // the keyboard (the same way as Add photos).
   const chooser = (label: string) => (
@@ -127,7 +134,10 @@ export function ReviewVideoPicker({
     >
       <Film aria-hidden="true" />
       {label}
-      {label === "Add a video" && <span className="font-normal text-white/70">(optional, up to 60 s)</span>}
+      {/* On phones the hint sits under the button instead (see below). */}
+      {label === "Add a video" && (
+        <span className="hidden font-normal text-white/70 sm:inline">(optional, up to 60 s)</span>
+      )}
     </label>
   );
   const showSaved = Boolean(savedUrl) && !removeSaved && !file;
@@ -214,7 +224,10 @@ export function ReviewVideoPicker({
           {chooser("Add a different video")}
         </div>
       ) : (
-        chooser("Add a video")
+        <div className="space-y-1">
+          {chooser("Add a video")}
+          <p className="text-sm text-white/70 sm:hidden">Optional, up to 60 s.</p>
+        </div>
       )}
 
       {checking && (

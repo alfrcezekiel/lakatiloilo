@@ -1,5 +1,5 @@
 // A place's photo on the traveler's site (ticket 138): the home page's
-// destination and accommodation cards, the Featured and Trending cards,
+// destination and accommodation cards, the featured cards,
 // and the place page. The backend sends the photo only once the team has
 // saved its credits with an allowed status (not "Not checked yet"); until
 // then photo_url is null, and the Lakat Iloilo splash art shows in the
@@ -26,7 +26,7 @@ import { photoSrcSet, photoThumb } from "@/lib/photo-url";
 
 // Where each size shows on screen, in CSS pixels — the "sizes" hint the
 // browser uses to pick from the srcset:
-//   thumb — the small square in the Featured/Trending cards.
+//   thumb — the small photo in the featured cards.
 //   card  — the photo on the home page's grid cards (one column on a
 //           phone, two from 640 px, three from 1024 px).
 //   hero  — the photo across the top of a place page (the screen's width).

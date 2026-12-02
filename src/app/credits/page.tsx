@@ -138,19 +138,6 @@ export default async function CreditsPage() {
             </li>
           ))}
         </ul>
-
-        <p className="mt-10 text-sm text-white/70">
-          Other photos on the site are from{" "}
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            href="https://unsplash.com"
-            className="underline underline-offset-2 hover:text-white"
-          >
-            Unsplash
-          </a>
-          , whose licence does not require credit.
-        </p>
       </div>
     </main>
   );

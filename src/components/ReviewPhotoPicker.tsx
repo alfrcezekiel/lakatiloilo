@@ -13,6 +13,13 @@ export const TOO_MANY_PHOTOS = `A review can have up to ${MAX_REVIEW_PHOTOS} pho
 // up to 4 photos in all, each JPG, PNG or WebP up to 2 MB, each with a
 // preview and its own Remove button.
 //
+// Ticket 177 (team's screenshot, 2026-11-29): the photos sit in one row of
+// 4 equal columns, each at most 112 px, like the photo row under a posted
+// review (ReviewPhoto.tsx), so on a phone they shrink instead of wrapping.
+// Below the sm width a column is too narrow for the word, so Remove shows
+// only its X, 44 px tall to stay easy to tap; its name ("Remove photo 3")
+// is the same everywhere.
+//
 //   - `current`: photos the review already has (when editing). Remove
 //     calls onRemoveCurrent; the form removes them when it is saved.
 //   - `files`: photos chosen now, not uploaded yet. The form uploads them
@@ -85,10 +92,10 @@ export function ReviewPhotoPicker({
       }}
       disabled={disabled}
       aria-label={label}
-      className={cn(pillButton({ kind: "glass" }), "h-9 w-full justify-center px-2 text-sm")}
+      className={cn(pillButton({ kind: "glass" }), "h-11 w-full justify-center px-2 text-sm sm:h-9")}
     >
       <X aria-hidden="true" />
-      Remove
+      <span className="hidden sm:inline">Remove</span>
     </button>
   );
 
@@ -106,17 +113,17 @@ export function ReviewPhotoPicker({
       />
 
       {total > 0 && (
-        <ul aria-label="Your photos" className="flex flex-wrap gap-3">
+        <ul aria-label="Your photos" className="grid grid-cols-[repeat(4,minmax(0,7rem))] gap-2 sm:gap-3">
           {/* Numbered across both kinds, so "Remove photo 3" is the third
               one shown. */}
           {current.map((photo, index) => {
             const number = index + 1;
             return (
-              <li key={photo.id} className="w-24 space-y-1.5 sm:w-28">
+              <li key={photo.id} className="min-w-0 space-y-1.5">
                 <img
                   src={photo.url}
                   alt={`Your photo ${number}`}
-                  className="size-24 rounded-lg border border-white/20 object-cover sm:size-28"
+                  className="aspect-square w-full rounded-lg border border-white/20 object-cover"
                 />
                 {removeButton(`Remove photo ${number}`, () => onRemoveCurrent(photo.id))}
               </li>
@@ -125,11 +132,11 @@ export function ReviewPhotoPicker({
           {files.map((file, index) => {
             const number = current.length + index + 1;
             return (
-              <li key={previews[index]} className="w-24 space-y-1.5 sm:w-28">
+              <li key={previews[index]} className="min-w-0 space-y-1.5">
                 <img
                   src={previews[index]}
                   alt={`New photo ${number}, ${file.name}`}
-                  className="size-24 rounded-lg border border-amber-300/60 object-cover sm:size-28"
+                  className="aspect-square w-full rounded-lg border border-amber-300/60 object-cover"
                 />
                 {removeButton(`Remove photo ${number}`, () =>
                   onFilesChange(files.filter((_, i) => i !== index)),
@@ -141,23 +148,29 @@ export function ReviewPhotoPicker({
       )}
 
       {room > 0 ? (
-        // The visible "button" that opens the file chooser: a label for the
-        // hidden file input, so it works with a click, a tap or the keyboard.
-        <label
-          htmlFor={inputId}
-          className={cn(
-            pillButton({ kind: "glass" }),
-            "h-9 cursor-pointer px-3.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-white",
-            disabled && "pointer-events-none opacity-60",
-          )}
-        >
-          <ImagePlus aria-hidden="true" />
-          {total === 0 ? "Add photos" : "Add more photos"}
-          <span className="font-normal text-white/70">
-            ({total} of {MAX_REVIEW_PHOTOS}
-            {total === 0 ? ", optional" : ""})
-          </span>
-        </label>
+        <div className="space-y-1">
+          {/* The visible "button" that opens the file chooser: a label for the
+              hidden file input, so it works with a click, a tap or the keyboard. */}
+          <label
+            htmlFor={inputId}
+            className={cn(
+              pillButton({ kind: "glass" }),
+              // Never wider than the form (fix 2026-11-29): it may wrap onto
+              // two lines on a narrow phone instead of sticking out.
+              "h-auto min-h-9 max-w-full cursor-pointer whitespace-normal px-3.5 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-white",
+              disabled && "pointer-events-none opacity-60",
+            )}
+          >
+            <ImagePlus aria-hidden="true" />
+            {total === 0 ? "Add photos" : "Add more photos"}
+            <span className="font-normal text-white/70">
+              ({total} of {MAX_REVIEW_PHOTOS}
+              {/* On phones "optional" sits under the button instead. */}
+              {total === 0 && <span className="hidden sm:inline">, optional</span>})
+            </span>
+          </label>
+          {total === 0 && <p className="text-sm text-white/70 sm:hidden">Optional.</p>}
+        </div>
       ) : (
         <p className="text-sm text-white/75">{MAX_REVIEW_PHOTOS} of {MAX_REVIEW_PHOTOS} photos. Remove one to add another.</p>
       )}

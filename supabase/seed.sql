@@ -1,8 +1,9 @@
 -- Fake starter data for local development and staging.
 --
--- What it adds: the 8 place categories, 10 destinations (3 mountains,
--- 3 festivals, 4 others), 4 accommodations and one fake local admin login
--- (section 4 at the bottom: admin@lakat.local).
+-- What it adds: the 8 place categories (the 9th, Cultural Sites & Museums, comes
+-- from its migration), 13 destinations (3 mountains, 3 cultural sites,
+-- 3 festivals, 4 others), 4 accommodations, one fake local admin login
+-- (section 4: admin@lakat.local) and 8 shown FAQs (section 5 at the bottom).
 -- Everything is invented. The places and festivals are fictional, although
 -- they sit in real Iloilo towns so the map looks right. Phone numbers use a
 -- made-up 555 range, emails use example.com, and photo links are placeholders
@@ -83,8 +84,36 @@ values
      'Calle Dalipe, Jaro, Iloilo City', 10.7250, 122.5570,
      'https://example.com/lakat-seed/casa-dalipe.jpg',
      'A fictional restored ancestral house with capiz windows, old family furniture and a small museum of local weaving.',
-     'heritage', 'iloilo_city')
+     'heritage', 'iloilo_city'),
+    -- Cultural Sites & Museums (ticket 174). The category itself comes from
+    -- its migration, which runs before this file.
+    ('10000000-0000-4000-8000-000000000011', 'Balay Hablon Weaving Museum',
+     'Calle Real, Iloilo City Proper, Iloilo City', 10.6960, 122.5690,
+     'https://example.com/lakat-seed/balay-hablon.jpg',
+     'A fictional small museum of hablon weaving, with old looms, patterned cloth from Iloilo towns and a weaver at work on weekends.',
+     'cultural', 'iloilo_city'),
+    ('10000000-0000-4000-8000-000000000012', 'Sining Molo Gallery',
+     'Plaza Molo, Molo, Iloilo City', 10.6970, 122.5450,
+     'https://example.com/lakat-seed/sining-molo.jpg',
+     'A fictional community art gallery showing paintings and photographs by Ilonggo artists, with a new exhibit every month.',
+     'cultural', 'iloilo_city'),
+    ('10000000-0000-4000-8000-000000000013', 'Panay Bukid Cultural Centre',
+     'Poblacion, Janiuay, Iloilo', 10.9500, 122.5050,
+     'https://example.com/lakat-seed/panay-bukid.jpg',
+     'A fictional cultural centre about the upland communities of central Panay, with music, crafts and a Saturday storytelling hour.',
+     'cultural', 'iloilo_province')
 on conflict (id) do nothing;
+
+-- Invented summit elevations for the three fictional mountains (ticket 182).
+-- Only where there is none yet, so a value typed in /admin is kept.
+update public.destinations d
+set summit_elevation_m = sample.metres
+from (values
+    ('10000000-0000-4000-8000-000000000001'::uuid, 612),
+    ('10000000-0000-4000-8000-000000000002'::uuid, 845),
+    ('10000000-0000-4000-8000-000000000003'::uuid, 1234)
+) as sample (id, metres)
+where d.id = sample.id and d.summit_elevation_m is null;
 
 -- 3. Accommodations ---------------------------------------------------------
 
@@ -168,3 +197,54 @@ on conflict (provider_id, provider) do nothing;
 insert into public.admins (user_id) values
     ('30000000-0000-4000-8000-000000000001')
 on conflict (user_id) do nothing;
+
+-- 5. FAQs: 8 shown questions for localhost and staging ---------------------
+-- The FAQs migration adds 10 starter questions, all hidden, so without
+-- these the home page's FAQs section would be empty on localhost. These 8
+-- come after the starters in each topic (positions 4 and up).
+--
+-- Safe where the team already has questions (code review 2026-11-30: it
+-- stopped the whole seed): a question is left out when its id or its place
+-- in the topic is taken, and only as many are shown as the database's limit
+-- of 12 shown questions leaves room for; the rest are added hidden.
+
+with seed (id, topic, position, question, answer) as (
+    values
+        ('40000000-0000-4000-8000-000000000001'::uuid, 'new_to_iloilo', 4,
+         'Where can I find museums and cultural sites?',
+         'Click the Cultural Sites & Museums chip under the search bar, or its card under "What do you want to explore?". Its list shows museums, galleries and cultural centres in Iloilo City and the province.'),
+        ('40000000-0000-4000-8000-000000000002'::uuid, 'new_to_iloilo', 5,
+         'What local food should I try first?',
+         'Start with La Paz batchoy, a rich noodle soup, and pancit Molo, a dumpling soup. The Food chip and the Foods & Dine-ins list show places to eat them.'),
+        ('40000000-0000-4000-8000-000000000003'::uuid, 'new_to_iloilo', 6,
+         'Can I see Iloilo in one weekend?',
+         'You can see a good part of it. Spend one day in Iloilo City for food, heritage houses and the Esplanade, and one day on a trip into the province for a mountain, a beach or an old church.'),
+        ('40000000-0000-4000-8000-000000000004'::uuid, 'about_platform', 5,
+         'Can I edit or delete my review?',
+         'Yes. Log in, open the place, and find your review under Reviews. Edit changes your stars, words, photos or video; Delete removes it.'),
+        ('40000000-0000-4000-8000-000000000005'::uuid, 'about_platform', 6,
+         'How do I report a review?',
+         'Log in and press Report on the review. The Lakat Iloilo team looks at every report. A review reported by three different travelers is hidden until the team has checked it.'),
+        ('40000000-0000-4000-8000-000000000006'::uuid, 'about_platform', 7,
+         'Can I book a hotel through Lakat Iloilo?',
+         'Not yet. An accommodation''s page has a Call or email button when the place has shared its phone number or email, so you can book with them directly.'),
+        ('40000000-0000-4000-8000-000000000007'::uuid, 'finding_places', 4,
+         'How do I see where a place is?',
+         'Open the place. Its page shows the address and a map under "Getting there". Press Get directions to see the way there.'),
+        ('40000000-0000-4000-8000-000000000008'::uuid, 'finding_places', 5,
+         'Why does a place show a drawing instead of a photo?',
+         'We only show a photo once we know who took it and that we may use it. Until then, the place shows the Lakat Iloilo drawing instead.')
+),
+missing as (
+    select seed.*, row_number() over (order by seed.id) as nth
+    from seed
+    where not exists (
+        select 1 from public.faqs f
+        where f.id = seed.id or (f.topic = seed.topic and f.position = seed.position)
+    )
+)
+insert into public.faqs (id, topic, position, is_shown, question, answer)
+select id, topic, position,
+       nth <= 12 - (select count(*) from public.faqs where is_shown),
+       question, answer
+from missing;

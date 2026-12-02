@@ -17,10 +17,14 @@ export const categoryChips = [
   { id: "walking", label: "Walking Areas" },
   { id: "nature", label: "Nature & Parks" },
   { id: "heritage", label: "Heritage Sites" },
+  // Built in since 2026-11-29 (team request, ticket 174); its database row
+  // comes from its migration.
+  { id: "cultural", label: "Cultural Sites & Museums" },
 ];
 
-// The names the eight built-in categories and kinds started with in the
-// database (supabase/sql/047), the same as the chips above.
+// The names the built-in categories and kinds started with in the database
+// (the first eight in supabase/sql/047, Cultural Sites & Museums in its
+// migration of 2026-11-29), the same as the chips above.
 const BUILT_IN_NAMES: Record<string, string> = {
   mountain: "Mountains",
   food: "Food",
@@ -28,6 +32,7 @@ const BUILT_IN_NAMES: Record<string, string> = {
   walking: "Walking Areas",
   nature: "Nature & Parks",
   heritage: "Heritage Sites",
+  cultural: "Cultural Sites & Museums",
   hotel: "Hotels",
   condominium: "Condominiums",
 };
@@ -103,6 +108,7 @@ export const sectionTitles: Record<string, string> = {
   festival: "Festivals",
   nature: "Nature & Parks",
   heritage: "Heritage Sites",
+  cultural: "Cultural Sites & Museums",
   hotel: "Hotels",
   condominium: "Condominiums",
 };
@@ -123,7 +129,7 @@ export const travelerTypeLabels: Record<string, string> = Object.fromEntries(
 );
 
 // Categories and kinds the team added from the dashboard (ticket 117).
-// The eight above are built into the home page with their own icons and
+// The nine above are built into the home page with their own icons and
 // photos; any other one from the list (GET /v1/categories) that has at
 // least one place gets a chip, a card and a list too, with the photo of
 // its first place. One with no places yet is not shown.
@@ -159,6 +165,12 @@ function chosenPhoto(category: CategoryRow, places: PlaceWithPhoto[]): string | 
 
 // The built-in ones' cards (ticket 142): the icon and photo the team chose,
 // if any; the home page keeps their own otherwise.
+// Built-in ones with no photo of their own in the code (Cultural Sites &
+// Museums, 2026-11-29: no licensed photo was chosen for it). Their card
+// shows the photo the team chose, else their first place's, else the
+// splash art. The other eight have their own Wikimedia photo.
+export const BUILT_IN_WITHOUT_PHOTO = ["cultural"];
+
 export function builtInLooks(
   categories: CategoryRow[],
   destinations: (PlaceWithPhoto & { category: string })[],
@@ -167,18 +179,24 @@ export function builtInLooks(
   return Object.fromEntries(
     categories
       .filter((category) => category.id in categoryLabels)
-      .map((category) => [
-        category.id,
-        {
-          icon: category.icon ?? null,
-          imageUrl: chosenPhoto(
-            category,
-            category.applies_to === "destination"
-              ? destinations.filter((d) => d.category === category.id)
-              : accommodations.filter((a) => a.type === category.id),
-          ),
-        },
-      ]),
+      .map((category) => {
+        const places: PlaceWithPhoto[] =
+          category.applies_to === "destination"
+            ? destinations.filter((d) => d.category === category.id)
+            : accommodations.filter((a) => a.type === category.id);
+        const chosen = chosenPhoto(category, places);
+        // Its first place, preferring one whose photo may be shown.
+        const first = places.find((p) => p.photo_url) ?? places[0];
+        return [
+          category.id,
+          {
+            icon: category.icon ?? null,
+            imageUrl: BUILT_IN_WITHOUT_PHOTO.includes(category.id)
+              ? (chosen ?? first?.photo_url ?? SPLASH_ART)
+              : chosen,
+          },
+        ];
+      }),
   );
 }
 

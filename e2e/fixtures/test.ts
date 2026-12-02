@@ -1,7 +1,8 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import { requireLocalStack } from "./local-only";
 
 // The `test` every local Playwright file uses (import it from here, not
-// from "@playwright/test"). It adds two safety nets:
+// from "@playwright/test"). It adds three safety nets:
 //
 // 1. Only localhost. Every request to any other address (Supabase, photo
 //    sites, fonts) is stopped before it leaves the browser, and Supabase's
@@ -10,7 +11,9 @@ import { test as base, expect, type Page } from "@playwright/test";
 //    on the internet. The website still talks to the team's local backend
 //    on :5000 for public reads.
 //
-// 2. `pretendLogin`: a made-up login (see below). Never a real account or
+// 2. Only the local database (local-only.ts): never staging or production.
+//
+// 3. `pretendLogin`: a made-up login (see below). Never a real account or
 //    password (.claude/rules/working-with-the-team.md).
 //
 // (Playwright's examples call the second fixture argument `use`. Here it is
@@ -60,10 +63,22 @@ async function answerAsPretendTraveler(page: Page) {
   await page.route("**/v1/auth/logout", (route) => route.fulfill({ json: { message: "Logged out." } }));
 }
 
-export const test = base.extend<{
-  onlyLocalhost: void;
-  pretendLogin: (options?: { alreadyLoggedIn?: boolean }) => Promise<void>;
-}>({
+export const test = base.extend<
+  {
+    onlyLocalhost: void;
+    pretendLogin: (options?: { alreadyLoggedIn?: boolean }) => Promise<void>;
+  },
+  { localStack: void }
+>({
+  // Before the first test: the website must use the local database.
+  localStack: [
+    async ({}, provide, workerInfo) => {
+      await requireLocalStack(workerInfo.project.use.baseURL ?? "http://localhost:3000");
+      await provide();
+    },
+    { auto: true, scope: "worker" },
+  ],
+
   onlyLocalhost: [
     async ({ page }, provide) => {
       await page.route(

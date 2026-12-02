@@ -3,15 +3,15 @@
 import { GlassField, fieldInputClass } from "@/components/GlassField";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ILOILO, PLACE_LIMITS, type PlaceCategory } from "@/lib/api";
+import { ILOILO, PLACE_LIMITS, SUMMIT_ELEVATION, type PlaceCategory } from "@/lib/api";
 import { locationLabels } from "@/lib/labels";
-import type { FieldErrors, Fields } from "@/components/admin/place-form-fields";
+import { hasSummit, type FieldErrors, type Fields } from "@/components/admin/place-form-fields";
 import { cn } from "@/lib/utils";
 
 // The place's own fields on the place form (Edit, ticket 112; every field
 // since 118; Add, 120): name, description, address, category or kind,
-// Iloilo City or Province, latitude and longitude, and an accommodation's
-// phone and email. Moved out of PlaceForm.tsx in the code review of
+// Iloilo City or Province, latitude and longitude, a mountain's summit
+// elevation (ticket 182), and an accommodation's phone and email. Moved out of PlaceForm.tsx in the code review of
 // 2026-11-12; the form keeps the values, the checks and Save.
 
 // A <select> inside a glass field: no box of its own, and a dark list so
@@ -161,6 +161,26 @@ export function PlaceDetailsFields({
           />
         </GlassField>
       </div>
+
+      {hasSummit(fields, isStay) && (
+        <GlassField
+          id="place-summit_elevation_m"
+          label="Summit elevation (m)"
+          hint={`Optional. Meters above sea level, ${SUMMIT_ELEVATION.min} to ${SUMMIT_ELEVATION.max}, from a source you trust`}
+          error={errors.summit_elevation_m}
+        >
+          <Input
+            id="place-summit_elevation_m"
+            inputMode="numeric"
+            value={fields.summit_elevation_m}
+            onChange={(e) => set("summit_elevation_m")(e.target.value)}
+            autoComplete="off"
+            aria-invalid={!!errors.summit_elevation_m}
+            aria-describedby={describedBy("summit_elevation_m", true)}
+            className={fieldInputClass}
+          />
+        </GlassField>
+      )}
 
       {isStay && (
         <div className="grid gap-4 sm:grid-cols-2">

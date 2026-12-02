@@ -1,6 +1,6 @@
 # Lakat Iloilo: A Centralized Geo-Tourism Discovery Platform for Tourist Destinations, Accommodations, Local Cuisines, Interactive Mapping and Travel Guidance in Iloilo City and Iloilo Province
 
-**Your live URL:** https://lakat-iloilo.vercel.app/
+**Your live URL:** https://lakatiloilo.com
 
 ## About Lakat Iloilo
 
@@ -14,7 +14,7 @@ travelers — without spending hours searching.
 
 *"Lakat"* means "walk" or "travel" in Hiligaynon.
 
-![Lakat Iloilo home page: the "Lakat na, Iloilo." hero with a search bar, a City/Province toggle, category chips, and Featured and Trending place cards](docs/images/home-page.webp)
+![Lakat Iloilo home page: the "Lakat na, Iloilo." hero with a search bar, an All / Iloilo City / Province toggle, category chips, and four featured place cards, three marked "Traveler favorite" and one "Featured"](docs/images/home-page-featured.webp)
 
 ### Key features
 
@@ -33,6 +33,14 @@ travelers — without spending hours searching.
 - **Ratings and reviews** — travelers with an account rate places from
   1 to 5 stars, write a review and add up to four photos. Anyone can read
   reviews and see each place's average rating.
+- **Traveler favorites** — the home page features up to 2 destinations
+  and 2 accommodations that travelers rate and engage with most. Stars
+  are weighed so that one 5-star review never beats many good ones, and a
+  place under 3 stars is never featured. Each different traveler who
+  reviews it, marks a review "Helpful" or replies adds a little, up to
+  one extra star (20 travelers). Hidden reviews and
+  places in the Trash never count, and nothing new is recorded about
+  travelers.
 - **Traveler types** — every reviewer says whether they are a local, a
   visitor from the Philippines or a foreign tourist, so readers know
   whose experience they are reading.
@@ -95,6 +103,16 @@ npm run dev
 
 Open http://localhost:3000. You should see the same page as your live
 URL.
+
+After every `git pull`, run these two, so new packages (such as `suncalc`)
+and new database changes are on your laptop too. Without the second, your
+own backend can't read the places. It keeps your local data, and changes
+your local database only. Never add `--linked` or `--remote`.
+
+```bash
+npm install
+npx supabase migration up
+```
 
 **4. Start Claude Code**
 

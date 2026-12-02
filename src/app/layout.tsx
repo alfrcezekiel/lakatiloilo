@@ -49,6 +49,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
   return (
     <html lang="en" className="h-full antialiased">
+      <head>
+        {/* Before the first paint: marks a logged-in browser, so the
+            navbar's bell and profile icon never pop in after a refresh. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- it must run before the navbar is drawn */}
+        <script src="/signed-in.js" />
+      </head>
       <body className={`${fraunces.variable} ${inter.variable} ${plexMono.variable} min-h-full flex flex-col`}>
         <Providers>{children}</Providers>
         {env.isStaging && <StagingBadge />}

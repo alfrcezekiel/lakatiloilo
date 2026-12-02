@@ -7,7 +7,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { adminGlass } from "@/components/admin/AdminFrame";
 import { PlaceEditSkeleton, backToPlaces } from "@/components/admin/AdminPlaceEdit";
 import { PlaceForm } from "@/components/admin/PlaceForm";
-import { kindLabel, typeLabel } from "@/components/admin/AdminPlaces";
+import { kindLabel, typeLabel, useKindName } from "@/components/admin/AdminPlaces";
 import type { AdminPlaceDetails } from "@/lib/api";
 import { locationLabels } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,8 @@ function AddedPanel({ place, onAnother }: { place: AdminPlaceDetails; onAnother:
   useEffect(() => card.current?.focus(), []);
   const placeHref = `/${place.type === "accommodation" ? "accommodations" : "destinations"}/${place.id}`;
   const TypeIcon = place.type === "accommodation" ? BedDouble : Compass;
-  const chips = [kindLabel(place.kind), locationLabels[place.location_type] ?? kindLabel(place.location_type)];
+  const kindName = useKindName();
+  const chips = [kindName(place.kind), locationLabels[place.location_type] ?? kindLabel(place.location_type)];
   return (
     <div
       ref={card}

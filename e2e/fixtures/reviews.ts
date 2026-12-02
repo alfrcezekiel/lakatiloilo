@@ -4,9 +4,9 @@ import type { Page } from "@playwright/test";
 // 162–166). The browser gets these instead of the backend's answer, so the
 // tests never depend on what real travelers wrote, and nothing is saved.
 
-// A real place in the team's database: the page itself still loads from the
+// A seed place in the local database: the page itself still loads from the
 // running backend. Only its reviews are pretend.
-export const PLACE_PATH = "/destinations/5d1155a1-6e40-417d-9c84-09a990cae00d";
+export { PLACE_PATH } from "./places";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

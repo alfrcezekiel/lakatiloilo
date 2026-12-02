@@ -1,7 +1,8 @@
 import { randomUUID } from 'crypto';
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service';
-import { ReviewPhotosService, type UploadedPhoto } from '../reviews/review-photos.service';
+import { PHOTO_MESSAGE, ReviewPhotosService, type UploadedPhoto } from '../reviews/review-photos.service';
+import { toPlacePhoto } from './place-photo-crop';
 import type { AdminPlaceType } from './place-changes';
 
 const BUCKET = 'place-photos';
@@ -19,8 +20,8 @@ export class PlacePhotosService {
 
   constructor(
     private readonly supabase: SupabaseService,
-    // For its check of the file's real type and size and its WebP saving
-    // (shared with review photos: JPG, PNG or WebP up to 2 MB).
+    // For its check of the file's real type and size (shared with review
+    // photos: JPG, PNG or WebP up to 2 MB).
     private readonly reviewPhotos: ReviewPhotosService,
   ) {}
 
@@ -30,12 +31,19 @@ export class PlacePhotosService {
     return this.reviewPhotos.check(photo);
   }
 
-  // Uploads the photo and answers its public address. A JPG or PNG is
-  // saved as a smaller WebP that looks the same (ticket 164), the same way
-  // as review photos.
+  // Uploads the photo and answers its public address. Since 2026-11-30
+  // (team request) every place photo is cut to 16:9 and saved at most
+  // 1920 x 1080, as WebP (place-photo-crop.ts), like the site's background
+  // photo. A file that starts like a photo but can't be read as one gets
+  // the usual "Please choose a JPG, PNG or WebP photo up to 2 MB.".
   async upload(accessToken: string, type: AdminPlaceType, placeId: string, photo: UploadedPhoto) {
     const kind = this.check(photo);
-    const stored = await this.reviewPhotos.toStored(photo, kind);
+    let stored;
+    try {
+      stored = await toPlacePhoto({ buffer: photo.buffer, ...kind });
+    } catch {
+      throw new BadRequestException(PHOTO_MESSAGE);
+    }
     const path = `${type}/${placeId}/${randomUUID()}.${stored.extension}`;
     const { error } = await this.supabase
       .travelerClient(accessToken)

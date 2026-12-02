@@ -3,6 +3,7 @@
 import { Camera, Maximize2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { PublicPlacePhoto } from "@/lib/api";
+import { PhotoCreditLink } from "@/components/PhotoCreditLink";
 import { PhotoViewer } from "@/components/PhotoViewer";
 
 // A place's other photos on its page (admin extras round, ticket 146; its
@@ -97,26 +98,11 @@ export function PlacePhotoGallery({ photos, placeName }: { photos: PublicPlacePh
         photos={photos.map((item, index) => ({ id: item.id, url: item.url, alt: altOf(index) }))}
         index={open}
         onIndexChange={setOpen}
-        caption={(_shown, index) => {
-          const photo = photos[index];
-          return (
-            <p className="text-sm wrap-anywhere text-white/85">
-              {photo.source_url ? (
-                <a
-                  href={photo.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline decoration-white/40 underline-offset-2 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  {photo.credit_line}
-                  <span className="sr-only"> (opens the original photo in a new tab)</span>
-                </a>
-              ) : (
-                photo.credit_line
-              )}
-            </p>
-          );
-        }}
+        caption={(_shown, index) => (
+          <p className="text-sm text-white/85">
+            <PhotoCreditLink credit={photos[index]} />
+          </p>
+        )}
       />
     </>
   );

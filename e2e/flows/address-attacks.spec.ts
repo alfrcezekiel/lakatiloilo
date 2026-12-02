@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { PLACE_PATH as PLACE } from "../fixtures/places";
 import { expect, pretendSession, test } from "../fixtures/test";
 
 // Attacks through the page's own ADDRESS (DOM XSS and open redirects), in a
@@ -8,8 +9,6 @@ import { expect, pretendSession, test } from "../fixtures/test";
 //
 // Read-only: page loads with odd addresses, plus a PRETEND login answer.
 // Nothing is saved.
-
-const PLACE = "/destinations/5d1155a1-6e40-417d-9c84-09a990cae00d";
 
 // A payload that tries to run a script AND leaves a marker if it ever
 // becomes real HTML on the page.

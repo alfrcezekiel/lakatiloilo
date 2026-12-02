@@ -33,6 +33,11 @@ export class Destination {
   @Column({ name: 'location_type' })
   location_type: string;
 
+  // A mountain's height in metres above sea level, or null (ticket 182).
+  // type: TypeORM cannot read it from "number | null".
+  @Column({ type: 'integer', nullable: true })
+  summit_elevation_m: number | null;
+
   @CreateDateColumn({ name: 'created_at' })
   created_at: Date;
 

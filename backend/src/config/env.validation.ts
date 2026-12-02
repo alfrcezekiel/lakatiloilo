@@ -8,7 +8,7 @@ export const APP_ENVS = ['local', 'staging', 'production'] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 
 const POOLED_DATABASE_PORT = '6543';
-const DEFAULT_RATE_LIMIT_PER_MINUTE = '600';
+const DEFAULT_RATE_LIMIT_PER_MINUTE = '1000';
 
 const required = () => z.string({ error: 'is missing' }).trim().min(1, 'is missing');
 

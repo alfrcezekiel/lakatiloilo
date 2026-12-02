@@ -1,17 +1,16 @@
+import { PLACE_PATH } from "../fixtures/places";
 import { PRETEND_TRAVELER, expect, pretendSession, test } from "../fixtures/test";
 
 // Logging in and getting to the review form. Every login here is PRETEND:
 // the backend's answer to POST /v1/auth/login is replaced in the browser,
 // so no real account, email or password is ever used.
 
-const BREAKTHROUGH = "/destinations/5d1155a1-6e40-417d-9c84-09a990cae00d";
-
 test.describe("Logged out", () => {
   test("a place page asks the traveler to log in to write a review, and remembers the page", async ({ page }) => {
-    await page.goto(BREAKTHROUGH);
+    await page.goto(PLACE_PATH);
 
     const logIn = page.getByRole("link", { name: "Log in to write a review" });
-    await expect(logIn).toHaveAttribute("href", `/login?next=${encodeURIComponent(BREAKTHROUGH)}`);
+    await expect(logIn).toHaveAttribute("href", `/login?next=${encodeURIComponent(PLACE_PATH)}`);
 
     await logIn.click();
 
@@ -30,7 +29,7 @@ test.describe("The login form (pretend backend answers)", () => {
 
     await page.getByRole("button", { name: "Log in", exact: true }).last().click();
 
-    await expect(page.getByText("Please enter a valid email address.")).toBeVisible();
+    await expect(page.getByText("Please enter your email address.")).toBeVisible();
     await expect(page.getByText("Please enter your password.")).toBeVisible();
     expect(sent).toBe(false);
   });
@@ -65,13 +64,13 @@ test.describe("The login form (pretend backend answers)", () => {
   test("a successful login goes back to the place, ready to write a review (pretend answer)", async ({ page, pretendLogin }) => {
     await pretendLogin({ alreadyLoggedIn: false }); // pretend answers only; starts logged out
     await page.route("**/v1/auth/login", (route) => route.fulfill({ json: { session: pretendSession() } }));
-    await page.goto(`/login?next=${encodeURIComponent(BREAKTHROUGH)}`);
+    await page.goto(`/login?next=${encodeURIComponent(PLACE_PATH)}`);
 
     await page.getByRole("textbox", { name: "Email", exact: true }).fill(PRETEND_TRAVELER.email);
     await page.getByLabel("Password", { exact: true }).fill("pretend-password");
     await page.getByRole("button", { name: "Log in", exact: true }).last().click();
 
-    await expect(page).toHaveURL(new RegExp(`${BREAKTHROUGH}$`));
+    await expect(page).toHaveURL(new RegExp(`${PLACE_PATH}$`));
     await expect(page.getByRole("group", { name: "Your rating" })).toBeVisible();
     await expect(page.getByLabel("Your review")).toBeVisible();
   });
@@ -88,7 +87,7 @@ test.describe("Logged in (pretend login)", () => {
       }
       return route.fallback();
     });
-    await page.goto(BREAKTHROUGH);
+    await page.goto(PLACE_PATH);
 
     await page.getByRole("button", { name: "Post review" }).click();
 
@@ -99,7 +98,7 @@ test.describe("Logged in (pretend login)", () => {
 
   test("stars can be chosen with the keyboard", async ({ page, pretendLogin }) => {
     await pretendLogin();
-    await page.goto(BREAKTHROUGH);
+    await page.goto(PLACE_PATH);
     const third = page.getByRole("radio", { name: "3 stars, Good" });
 
     await third.focus();

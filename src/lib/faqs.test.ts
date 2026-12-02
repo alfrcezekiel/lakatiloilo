@@ -63,3 +63,12 @@ describe("hidden characters (code review 2026-11-28)", () => {
     expect(draft).toMatchObject({ question: "Is it free?", answer: "Yes.\n\nOK.", topic: "Beaches" });
   });
 });
+
+describe("zero-width spaces (code review 2026-11-29)", () => {
+  it("takes them out, so a pasted topic joins the one that looks the same, but keeps emoji whole", () => {
+    const draft = draftOf({ ...good, question: "Family trip? \u{1F468}\u200d\u{1F469}\u200d\u{1F467}", topic: OTHER_TOPIC, other_topic: "Beaches\u200b\u2060" });
+    expect(draft.topic).toBe("Beaches");
+    // The joiner that holds the family emoji together stays.
+    expect(draft.question).toBe("Family trip? \u{1F468}\u200d\u{1F469}\u200d\u{1F467}");
+  });
+});

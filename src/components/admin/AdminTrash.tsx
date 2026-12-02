@@ -16,7 +16,7 @@ import {
   errorMessage,
   plural,
 } from "@/components/admin/admin-ui";
-import { ADMIN_CATEGORIES_KEY } from "@/components/admin/AdminCategories";
+import { ADMIN_CATEGORIES_KEY } from "@/components/admin/admin-categories";
 import { ADMIN_PLACES_KEY } from "@/components/admin/AdminPlaces";
 import { adminRepliesKey } from "@/components/admin/AdminReplies";
 import { formatDate } from "@/components/ReviewsSection";

@@ -62,6 +62,9 @@ async function isAdmin(accessToken: string) {
     const response = await fetch(`${backend}/v1/admin/me`, {
       headers: { Authorization: `Bearer ${accessToken}`, ...backendPassHeaders() },
       cache: "no-store",
+      // The backend never redirects. Followed, the staging pass would go along
+      // to the other site, and that site's "200" would count as "is an admin".
+      redirect: "manual",
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) return false;
@@ -149,7 +152,8 @@ export function contentSecurityPolicy(nonce: string) {
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "style-src-attr 'unsafe-inline'",
     // Place photos come from Supabase Storage and Wikimedia (thumb. serves the
-    // resized copies); the hero and category cards use Unsplash photos.
+    // resized copies). Unsplash stays allowed for older places whose
+    // photo was saved from there; the site's own pages no longer use it.
     `img-src 'self' data: blob: ${supabase} https://upload.wikimedia.org https://thumb.wikimedia.org https://images.unsplash.com ${MAPBOX}`,
     "font-src 'self'",
     // Review videos (ticket 165): from our own Supabase project's Storage,

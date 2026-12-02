@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   accommodationTypeLabels,
+  builtInLooks,
   categoryChips,
   categoryLabels,
+  extraCategories,
   locationLabels,
   renamedCategories,
+  sectionTitles,
   travelerTypeLabels,
 } from "./labels";
+import { SPLASH_ART } from "./splash";
 
 describe("labels", () => {
   it('lists the category chips with "All" first', () => {
@@ -59,5 +63,56 @@ describe("renamedCategories", () => {
     expect(renamedCategories([{ id: "food", name: "Pagkaon nga Ilonggo – Pancit Molo kag Batchoy ñ" }])).toEqual({
       food: "Pagkaon nga Ilonggo – Pancit Molo kag Batchoy ñ",
     });
+  });
+
+  // Ticket 174, change 2026-11-29 (team request): Cultural Sites & Museums
+  // is a built-in category, listed right after Heritage Sites, and is not
+  // treated as one the team added from the dashboard.
+  it("lists Cultural Sites & Museums as a built-in chip right after Heritage Sites", () => {
+    const ids = categoryChips.map((chip) => chip.id);
+
+    expect(ids.indexOf("cultural")).toBe(ids.indexOf("heritage") + 1);
+    expect(categoryLabels.cultural).toBe("Cultural Sites & Museums");
+    expect(sectionTitles.cultural).toBe("Cultural Sites & Museums");
+  });
+
+  it("never returns Cultural Sites & Museums among the team's own categories", () => {
+    const categories = [
+      { id: "cultural", name: "Cultural Sites & Museums", applies_to: "destination" as const, icon: "museum" },
+      { id: "beach", name: "Beaches", applies_to: "destination" as const },
+    ];
+    const destinations = [
+      { id: "c1", photo_url: "https://example.com/museum.jpg", category: "cultural" },
+      { id: "b1", photo_url: "https://example.com/beach.jpg", category: "beach" },
+    ];
+
+    const extras = extraCategories(categories, destinations, []);
+
+    expect(extras.map((extra) => extra.id)).toEqual(["beach"]);
+  });
+
+  it("gives the Cultural Sites & Museums card the chosen photo, else its first place's, else the splash art", () => {
+    const cultural = { id: "cultural", name: "Cultural Sites & Museums", applies_to: "destination" as const, icon: "museum" };
+    const places = [
+      { id: "c1", photo_url: null, category: "cultural" },
+      { id: "c2", photo_url: "https://example.com/second.jpg", category: "cultural" },
+      { id: "c3", photo_url: "https://example.com/third.jpg", category: "cultural" },
+    ];
+
+    const firstPlace = builtInLooks([cultural], places, []).cultural;
+    const chosen = builtInLooks([{ ...cultural, photo_place_id: "c3" }], places, []).cultural;
+    const empty = builtInLooks([cultural], [], []).cultural;
+
+    expect(firstPlace).toEqual({ icon: "museum", imageUrl: "https://example.com/second.jpg" });
+    expect(chosen.imageUrl).toBe("https://example.com/third.jpg");
+    expect(empty.imageUrl).toBe(SPLASH_ART);
+  });
+
+  it("keeps the other built-in cards on their own photo unless the team chose one", () => {
+    const heritage = { id: "heritage", name: "Heritage Sites", applies_to: "destination" as const };
+
+    const looks = builtInLooks([heritage], [{ id: "h1", photo_url: "https://example.com/h.jpg", category: "heritage" }], []);
+
+    expect(looks.heritage.imageUrl).toBeUndefined();
   });
 });

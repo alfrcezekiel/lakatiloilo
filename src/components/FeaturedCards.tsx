@@ -2,12 +2,15 @@ import Link from "next/link";
 import { ViewDetails } from "@/components/ViewDetails";
 import { CardRating, type RatingsByPlace } from "@/components/CardRating";
 import { Reveal } from "@/components/Reveal";
-import type { Destination } from "@/lib/api";
+import type { Accommodation, Destination, FeaturedPlace } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlacePhoto } from "@/components/PlacePhoto";
 
 interface FeaturedCardsProps {
+  // Which places, in the order to show them (GET /v1/featured).
+  featured: FeaturedPlace[];
   destinations: Destination[];
+  accommodations: Accommodation[];
   // Every reviewed place's rating, for the line under each name.
   ratings: RatingsByPlace;
   // True while the home page is still waiting for the backend.
@@ -27,17 +30,22 @@ const cardClass =
 const photoClass =
   "aspect-3/2 w-24 shrink-0 min-[400px]:w-32 overflow-hidden rounded-2xl sm:w-48";
 
-// The two hero cards. Both come from the real destinations the home page
-// already loaded: Featured is Dinagyang Festival, Trending is Bucari Little
-// Baguio (both have real photos), falling back to the first mountain if
-// Bucari is missing. While the places are loading, both cards show as
-// skeletons. Once loaded, a card is left out if its place is not in the
-// data, so visitors never see a broken image or a made-up name.
-export function FeaturedCards({ destinations, ratings, loading }: FeaturedCardsProps) {
+// The featured cards: the destinations and accommodations travelers rate and
+// engage with most, chosen by the backend (featured by travelers round,
+// ticket 186; the ranking is in docs/SPEC.md, Screens 36). While the places
+// are loading, four skeletons show. A place that is not in the loaded lists
+// is left out, so visitors never see a broken card.
+export function FeaturedCards({
+  featured,
+  destinations,
+  accommodations,
+  ratings,
+  loading,
+}: FeaturedCardsProps) {
   if (loading) {
     return (
       <div className="grid gap-5 lg:grid-cols-2">
-        {[0, 1].map((i) => (
+        {[0, 1, 2, 3].map((i) => (
           <div key={i} className={cardClass}>
             <Skeleton className={photoClass} />
             <div className="min-w-0 flex-1">
@@ -54,23 +62,12 @@ export function FeaturedCards({ destinations, ratings, loading }: FeaturedCardsP
     );
   }
 
-  const featured = destinations.find((d) => d.name === "Dinagyang Festival");
-  const trending =
-    destinations.find((d) => d.name === "Bucari Little Baguio") ??
-    destinations.find((d) => d.category === "mountain");
-
-  const cards = [
-    featured && {
-      place: featured,
-      badge: "Featured",
-      badgeClass: "bg-yellow-300 text-yellow-950",
-    },
-    trending && {
-      place: trending,
-      badge: "Trending",
-      badgeClass: "bg-white/90 text-teal-900",
-    },
-  ].filter((card) => !!card);
+  const cards = featured.flatMap(({ place_type, place_id, ranked }) => {
+    const places: (Destination | Accommodation)[] =
+      place_type === "destination" ? destinations : accommodations;
+    const place = places.find(({ id }) => id === place_id);
+    return place ? [{ place, place_type, ranked }] : [];
+  });
 
   if (cards.length === 0) return null;
 
@@ -79,11 +76,11 @@ export function FeaturedCards({ destinations, ratings, loading }: FeaturedCardsP
       {/* The cards' names are level-3 headings; this hidden level 2 sits
           between them and the page title (evaluation 2026-11-12, WCAG
           1.3.1). Hidden on screen, it takes no space. */}
-      <h2 className="sr-only">Featured and trending</h2>
-      {cards.map(({ place, badge, badgeClass }, index) => (
-        <Reveal key={badge} className="grid" delay={index * 0.12}>
+      <h2 className="sr-only">Featured places</h2>
+      {cards.map(({ place, place_type, ranked }, index) => (
+        <Reveal key={`${place_type}:${place.id}`} className="grid" delay={(index % 2) * 0.12}>
           <Link
-            href={`/destinations/${place.id}`}
+            href={`/${place_type}s/${place.id}`}
             className={`group ${cardClass} transition duration-300 motion-safe:hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white`}
           >
             <div className={photoClass}>
@@ -97,15 +94,17 @@ export function FeaturedCards({ destinations, ratings, loading }: FeaturedCardsP
             </div>
             <div className="min-w-0">
               <span
-                className={`inline-block rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-widest ${badgeClass}`}
+                className={`inline-block rounded-full px-3 py-1 text-[11px] font-semibold whitespace-nowrap uppercase min-[425px]:tracking-widest ${
+                  ranked ? "bg-yellow-300 text-yellow-950" : "bg-white/90 text-teal-900"
+                }`}
               >
-                {badge}
+                {ranked ? "Traveler favorite" : "Featured"}
               </span>
               <h3 className="font-fraunces mt-2 line-clamp-2 text-xl font-medium text-white sm:text-3xl">
                 {place.name}
               </h3>
               <div className="mt-1">
-                <CardRating ratings={ratings} placeType="destination" placeId={place.id} />
+                <CardRating ratings={ratings} placeType={place_type} placeId={place.id} />
               </div>
               <ViewDetails className="mt-3" />
             </div>

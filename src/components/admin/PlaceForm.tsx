@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminGlass } from "@/components/admin/AdminFrame";
-import { ADMIN_CATEGORIES_KEY } from "@/components/admin/AdminCategories";
+import { ADMIN_CATEGORIES_KEY } from "@/components/admin/admin-categories";
 import { ADMIN_PLACES_KEY } from "@/components/admin/AdminPlaces";
 import { errorMessage } from "@/components/admin/admin-ui";
 import { Spinner } from "@/components/ui/spinner";
@@ -36,6 +36,7 @@ import {
   FIELD_ORDER,
   check,
   fieldsOf,
+  hasSummit,
   type FieldErrors,
   type Fields,
 } from "@/components/admin/place-form-fields";
@@ -178,6 +179,8 @@ export function PlaceForm({
         latitude: Number(fields.latitude),
         longitude: Number(fields.longitude),
         ...(isStay ? { phone: fields.phone.trim(), email: fields.email.trim() } : {}),
+        // Left out for any other category, which keeps the saved one.
+        ...(hasSummit(fields, isStay) ? { summit_elevation_m: fields.summit_elevation_m.trim() } : {}),
       };
       if (!place) {
         // Adding (ticket 120): the place, its photo and (ticket 133) its
@@ -229,7 +232,7 @@ export function PlaceForm({
           <>
             <h2 className="font-fraunces text-2xl font-medium">Add a place</h2>
             <p className="mt-1 text-sm text-white/80">
-              Every field except phone, email, publisher and original photo URL is needed. The place
+              Every field except phone, email, summit elevation, publisher and original photo URL is needed. The place
               shows on the site as soon as you add it.
             </p>
           </>

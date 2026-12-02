@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { getMe, logOutThroughBackend, refreshLogin, type Traveler } from "@/lib/api";
@@ -95,6 +95,14 @@ export async function logOut() {
 // while the login is checked, so the page can wait instead of flashing
 // "Log in" at someone who is already logged in.
 //
+// `fromLogin` (navbar fix, 2026-11-29): while the backend's answer is on
+// its way, the traveler as written inside the saved login itself (account
+// id, email, name at sign-up). Only the navbar uses it, so the bell and
+// profile icon show straight after a refresh instead of popping in half a
+// second later. It has no is_admin and may hold an older name, so pages
+// that decide something (admin pages, "is this my review") keep waiting
+// for `user` and `ready`.
+//
 // The traveler's details (name, traveler type) come from the backend's
 // "who is logged in" endpoint, through TanStack Query (navigation round,
 // ticket 63). Its cache keeps one answer per login, shared by every
@@ -130,9 +138,15 @@ export function useCurrentUser() {
     scheduleRenewal();
   }, []);
 
-  if (token === undefined) return { user: null, ready: false };
-  if (token === null) return { user: null, ready: true };
-  return { user: query.data ?? null, ready: query.data !== undefined };
+  const fromLogin = useMemo(() => (typeof token === "string" ? travelerFromToken(token) : null), [token]);
+
+  if (token === undefined) return { user: null, ready: false, fromLogin: null };
+  if (token === null) return { user: null, ready: true, fromLogin: null };
+  return {
+    user: query.data ?? null,
+    ready: query.data !== undefined,
+    fromLogin: query.data === undefined ? fromLogin : null,
+  };
 }
 
 // Lets React re-read the login when it changes: in this tab (our own
@@ -322,7 +336,11 @@ function accountIdOf(token: string) {
 function travelerFromToken(token: string): Traveler | null {
   try {
     const payload = token.split(".")[1];
-    const claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    // atob gives one character per byte; names such as "Peñaflor" use two
+    // bytes for ñ, so the bytes are read as UTF-8 (code review 2026-11-30:
+    // it showed "PeÃ±aflor").
+    const bytes = Uint8Array.from(atob(payload.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    const claims = JSON.parse(new TextDecoder().decode(bytes));
     const email: string | null = typeof claims.email === "string" ? claims.email : null;
     const name = claims.user_metadata?.display_name;
     const type = claims.user_metadata?.traveler_type;
