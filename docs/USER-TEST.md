@@ -107,8 +107,13 @@ Other things a tester may notice:
 - Every destination page says "← Back to Mountains", even for food,
   heritage or festival spots.
 - The hero's "Featured: Dinagyang Festival" and "Trending: Mt. Napulak"
-  cards are not clickable, and Mt. Napulak is not in the database. (Since
-  2026-12-01 the featured cards are chosen by travelers, ticket 186.)
+  cards are not clickable, and Mt. Napulak is not in the database.
+  **Fixed since:** the cards became real, clickable places, and since
+  2026-12-01 they are chosen by travelers (tickets 185–188): up to 2
+  destinations and 2 accommodations, ranked by their stars and by how
+  many different travelers reviewed them, marked a review Helpful or
+  replied (each traveler once per place, up to 20). They say "Traveler
+  favorite", or "Featured" for a place without reviews filling a spot.
 - The Foods & Dine-ins category card shows a pizza.
 - Calle Real still shows a modern kitchen photo.
 - No accommodations in Iloilo Province, so "Province" shows 0 hotels.

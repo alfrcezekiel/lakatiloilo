@@ -8,7 +8,7 @@
 
 - [x] Lint, typecheck, all tests and the build pass
 - [x] The local Playwright home page flows and accessibility checks pass
-- [ ] The spec, README and USER-TEST.md do not describe the old cards
+- [x] The spec, README and USER-TEST.md do not describe the old cards
 - [x] The team checks the cards on localhost
 - [ ] Works on the live URL: every line of the spec's checklist for this round
       is confirmed by the team
@@ -30,3 +30,10 @@ or reset.
   Trending. A new picture needs real places, and localhost has test entries.
 - **Not checked:** Lighthouse, ZAP and k6 for this round, a real phone,
   Brave, and the live URL.
+
+**Change (2026-12-02, team request): the README picture.** The README shows
+`docs/images/home-page-featured.webp`, with the new featured cards; the old
+`home-page.webp` is removed. It is a screenshot from localhost (it shows the
+test place "fdfdsfdsfsfsfdsf" and the development "N" badge), kept for now.
+The team replaces it with a screenshot of the production site once this round
+is deployed there.
