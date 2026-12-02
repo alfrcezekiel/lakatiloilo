@@ -6,9 +6,10 @@
 // review does not beat ten good ones.
 const PRETEND_REVIEWS = 3;
 const PRETEND_STARS = 3.5;
-// Each different traveler adds a little, up to ten of them (half a star).
+// Each different traveler adds a little, up to twenty of them (one star;
+// it was ten, half a star, until ticket 188, team request 2026-12-02).
 const BONUS_PER_TRAVELER = 0.05;
-const MOST_TRAVELERS = 10;
+const MOST_TRAVELERS = 20;
 // A place averaging under this is never featured.
 const LOWEST_AVERAGE = 3;
 // How many of each kind.
