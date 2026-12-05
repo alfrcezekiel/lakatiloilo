@@ -14,7 +14,7 @@ travelers — without spending hours searching.
 
 *"Lakat"* means "walk" or "travel" in Hiligaynon.
 
-![Lakat Iloilo home page: the "Lakat na, Iloilo." hero with a search bar, an All / Iloilo City / Province toggle, category chips, and four featured place cards, three marked "Traveler favorite" and one "Featured"](docs/images/home-page-featured.webp)
+![Lakat Iloilo home page: the "Lakat na, Iloilo." hero with a search bar, an All / Iloilo City / Province toggle, eleven category chips (Beaches & Coastal Destinations among them), and four place cards: Dinagyang and Tultugan Festival marked "Traveler favorite", and two hotels marked "Featured"](docs/images/home-page-featured.webp)
 
 ### Key features
 
